@@ -42,21 +42,16 @@
       backdrop-filter: blur(8px);
       border-bottom: 1px solid var(--border);
     }
-    header h1 {
-      margin: 0;
-      font-size: 1.05rem;
-      font-weight: 700;
-      letter-spacing: -0.01em;
-    }
+    header h1 { margin: 0; font-size: 1.05rem; font-weight: 700; letter-spacing: -0.01em; }
     .hdr-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-    button, .btn {
+    button, .btn, select {
       appearance: none;
       border: 1px solid var(--border);
       background: var(--surface-2);
       color: var(--text);
-      padding: 8px 13px;
+      padding: 8px 12px;
       border-radius: 8px;
-      font-size: 0.875rem;
+      font-size: 0.86rem;
       font-weight: 600;
       cursor: pointer;
       text-decoration: none;
@@ -65,7 +60,7 @@
       gap: 6px;
       transition: background 0.15s, border-color 0.15s, opacity 0.15s;
     }
-    button:hover, .btn:hover { background: #334155; border-color: #475569; }
+    button:hover, .btn:hover, select:hover { background: #334155; border-color: #475569; }
     button:disabled { opacity: 0.5; cursor: not-allowed; }
     .btn-primary { background: var(--accent-dark); border-color: var(--accent); color: #fff; }
     .btn-primary:hover { background: #0369a1; }
@@ -75,9 +70,9 @@
 
     .layout {
       display: grid;
-      grid-template-columns: 340px 1fr;
+      grid-template-columns: 330px 1fr;
       gap: 16px;
-      max-width: 1360px;
+      max-width: 1380px;
       margin: 0 auto;
       padding: 16px;
     }
@@ -94,11 +89,8 @@
     .muted { color: var(--muted); font-size: 0.84rem; }
     .status-bar {
       padding: 10px 14px;
-      margin: 0 16px 0;
-      max-width: 1328px;
-      margin-left: auto;
-      margin-right: auto;
-      margin-top: 12px;
+      max-width: 1348px;
+      margin: 12px auto 0;
       border-radius: 8px;
       background: var(--surface);
       border: 1px solid var(--border);
@@ -121,13 +113,7 @@
     .job-item:hover { border-color: var(--accent); }
     .job-item.active { border-color: var(--accent); background: #132238; }
     .job-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .badge {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 0.75rem;
-      font-weight: 700;
-    }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
     .badge-score { background: rgba(56, 189, 248, 0.18); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.4); }
     .badge-applied { background: rgba(34, 197, 94, 0.18); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.4); }
     .badge-open { background: rgba(245, 158, 11, 0.16); color: #fde68a; border: 1px solid rgba(245, 158, 11, 0.35); }
@@ -149,29 +135,53 @@
     }
     textarea { min-height: 92px; resize: vertical; }
     textarea.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.8rem; min-height: 150px; }
-    .actions-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .actions-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
 
-    /* Drawer */
+    /* Drawer & Modals */
     .drawer-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(2, 6, 23, 0.72);
+      background: rgba(2, 6, 23, 0.76);
       z-index: 40;
       display: none;
       justify-content: flex-end;
     }
     .drawer-backdrop.open { display: flex; }
     .drawer {
-      width: min(520px, 100vw);
+      width: min(540px, 100vw);
       height: 100vh;
       overflow-y: auto;
       background: var(--surface);
       border-left: 1px solid var(--border);
       padding: 18px;
     }
-    .drawer-hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.8);
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: min(860px, 96vw);
+      max-height: 92vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .drawer-hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
     .divider { border: 0; border-top: 1px solid var(--border); margin: 14px 0; }
     .filter-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .pdf-frame { width: 100%; height: 74vh; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
   </style>
 </head>
 <body>
@@ -195,7 +205,7 @@
         </label>
       </div>
       <div id="jobList" class="job-list">
-        <p class="muted">Click <strong>Setup &amp; Backup</strong> to save your local GitHub PAT, Gemini key, and master resume, then click <strong>Sync Shortlist</strong>.</p>
+        <p class="muted">Click <strong>Setup &amp; Backup</strong> to save your local GitHub PAT, AI keys, and master resume, then click <strong>Sync Shortlist</strong>.</p>
       </div>
     </section>
 
@@ -227,17 +237,24 @@
 
         <div class="actions-row">
           <a id="dApplyLink" class="btn" href="#" target="_blank" rel="noopener noreferrer">Open Job Posting</a>
-          <button id="btnTailor" class="btn-primary">Tailor with Gemini</button>
+          <select id="selProvider" title="Preferred AI Provider">
+            <option value="gemini">Gemini (gemini-3.8-flash)</option>
+            <option value="openai">ChatGPT (OpenAI gpt-4o-mini)</option>
+            <option value="anthropic">Claude (Anthropic Sonnet 4.5)</option>
+          </select>
+          <button id="btnTailor" class="btn-primary">Tailor with AI</button>
+          <button id="btnCopyPrompt">Copy Prompt for ChatGPT / Claude</button>
+          <button id="btnOpenPaste">Paste AI JSON Reply</button>
           <button id="btnMarkApplied" class="btn-green">Mark as Applied</button>
         </div>
 
         <hr class="divider" />
 
         <label for="edSummary">Tailored Summary</label>
-        <textarea id="edSummary" placeholder="Click 'Tailor with Gemini' or edit directly..."></textarea>
+        <textarea id="edSummary" placeholder="Click 'Tailor with AI', paste a ChatGPT/Claude JSON reply, or edit directly..."></textarea>
 
-        <label for="edBullets">Tailored Experience Bullets (one per line)</label>
-        <textarea id="edBullets" style="min-height:140px;" placeholder="- Verbatim grounded achievement bullet..."></textarea>
+        <label for="edBullets">Tailored Experience Bullets (one per line; optional [Role | Company | Period] headers)</label>
+        <textarea id="edBullets" style="min-height:150px;" placeholder="- Verbatim grounded achievement bullet..."></textarea>
 
         <label for="edSkills">Skills (comma-separated)</label>
         <textarea id="edSkills" style="min-height:64px;" placeholder="Oracle Fusion, OSVC, BRDs, FRDs, UAT, SQL, Power Query..."></textarea>
@@ -246,6 +263,7 @@
         <textarea id="edCover" style="min-height:170px;" placeholder="Tailored cover letter ready for .docx export or copy-paste..."></textarea>
 
         <div class="actions-row">
+          <button id="btnPreviewPdf">Preview PDF</button>
           <button id="btnPdf" class="btn-primary">Download Resume (.pdf)</button>
           <button id="btnDocx" class="btn-primary">Download Cover Letter (.docx)</button>
           <button id="btnPacket" class="btn-amber">Download Autofill Packet (.json)</button>
@@ -272,6 +290,12 @@
       <label for="inGeminiKey">Google AI Studio Gemini API Key</label>
       <input id="inGeminiKey" type="password" placeholder="AIza..." />
 
+      <label for="inOpenAiKey">OpenAI API Key (optional — for direct ChatGPT API)</label>
+      <input id="inOpenAiKey" type="password" placeholder="sk-..." />
+
+      <label for="inAnthropicKey">Anthropic API Key (optional — for direct Claude API)</label>
+      <input id="inAnthropicKey" type="password" placeholder="sk-ant-..." />
+
       <label for="inResumeJson">Master Resume JSON (local only — blank placeholders by default)</label>
       <textarea id="inResumeJson" class="mono"></textarea>
 
@@ -287,10 +311,41 @@
     </aside>
   </div>
 
+  <!-- Paste AI JSON Reply Modal ($0 ChatGPT / Claude mode) -->
+  <div id="pasteModal" class="modal-backdrop">
+    <div class="modal" style="width:min(680px,96vw);">
+      <div class="drawer-hdr">
+        <h2 style="margin:0;">Paste ChatGPT / Claude JSON Reply ($0 Mode)</h2>
+        <button id="btnClosePaste">Close</button>
+      </div>
+      <p class="muted" style="margin:0;">Paste the JSON response returned by ChatGPT or Claude (markdown <code>```json</code> code fences are stripped automatically).</p>
+      <textarea id="inPasteJson" class="mono" style="min-height:240px;" placeholder='{"summary": "...", "experience": [...], "skills": [...], "cover_letter": "..."}'></textarea>
+      <div class="actions-row">
+        <button id="btnApplyPaste" class="btn-green">Apply to Editor</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Preview PDF Modal -->
+  <div id="pdfModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="drawer-hdr">
+        <h2 style="margin:0;">ATS Resume PDF Preview</h2>
+        <div class="hdr-actions">
+          <button id="btnPdfFromPreview" class="btn-primary">Download Resume (.pdf)</button>
+          <button id="btnClosePdf">Close</button>
+        </div>
+      </div>
+      <iframe id="pdfFrame" class="pdf-frame" title="PDF Preview"></iframe>
+    </div>
+  </div>
+
   <script>
     const LS_KEY = "project74_mobile_studio_v1";
     const GEMINI_PRIMARY = "gemini-3.8-flash";
     const GEMINI_FALLBACK = "gemini-3.5-flash-lite";
+    const OPENAI_MODEL = "gpt-4o-mini";
+    const ANTHROPIC_MODEL = "claude-sonnet-4-5";
 
     const DEFAULT_RESUME = {
       full_name: "",
@@ -299,12 +354,13 @@
       phone: "",
       location: "Bengaluru, India",
       linkedin: "",
+      portfolio: "",
       summary: "",
       experience: [
         {
           role: "",
           company: "",
-          dates: "",
+          period: "",
           bullets: []
         }
       ],
@@ -326,13 +382,18 @@
       repo: "arunodhay-pk/project-74-job-agent",
       gh_token: "",
       gemini_key: "",
+      openai_key: "",
+      anthropic_key: "",
+      preferred_provider: "gemini",
       master_resume_json: DEFAULT_RESUME,
       standard_answers_json: DEFAULT_ANSWERS,
       jobs: [],
       employers: {},
       selectedKey: null,
+      tailoredExperience: null,
       rawSql: "",
-      sqlSha: ""
+      sqlSha: "",
+      previewBlobUrl: null
     };
 
     const $ = (id) => document.getElementById(id);
@@ -343,6 +404,60 @@
       el.className = "status-bar show " + kind;
     }
 
+    // Safe normalizer: accepts plain string, array of strings, or array of objects — NEVER iterates chars of a string
+    function toList(val, splitCommas = false) {
+      if (val === null || val === undefined) return [];
+      if (Array.isArray(val)) {
+        const out = [];
+        for (const item of val) {
+          if (item === null || item === undefined) continue;
+          if (typeof item === "string") {
+            const s = item.trim();
+            if (s) out.push(s);
+          } else if (typeof item === "object") {
+            const parts = Object.values(item).filter((v) => v !== null && v !== undefined && String(v).trim() !== "").map((v) => String(v).trim());
+            if (parts.length) out.push(parts.join(" — "));
+          } else {
+            out.push(String(item).trim());
+          }
+        }
+        return out;
+      }
+      if (typeof val === "string") {
+        const s = val.trim();
+        if (!s) return [];
+        const parts = splitCommas ? s.split(/[\r\n,]+/) : s.split(/\r?\n+/);
+        return parts.map((x) => x.replace(/^[-•*]\s*/, "").trim()).filter(Boolean);
+      }
+      if (typeof val === "object") {
+        const parts = Object.values(val).filter((v) => v !== null && v !== undefined && String(v).trim() !== "").map((v) => String(v).trim());
+        return parts.length ? [parts.join(" — ")] : [];
+      }
+      return [String(val).trim()].filter(Boolean);
+    }
+
+    function normalizeExperience(expVal) {
+      if (!expVal) return [];
+      const arr = Array.isArray(expVal) ? expVal : [expVal];
+      const out = [];
+      for (const e of arr) {
+        if (!e) continue;
+        if (typeof e === "string") {
+          const lines = toList(e);
+          if (lines.length) out.push({ role: "", company: "", period: "", bullets: lines });
+        } else if (typeof e === "object") {
+          const role = String(e.role || e.title || "").trim();
+          const company = String(e.company || e.organization || "").trim();
+          const period = String(e.period || e.dates || e.duration || "").trim();
+          const bullets = toList(e.bullets || e.highlights || e.responsibilities || []);
+          if (role || company || period || bullets.length) {
+            out.push({ role, company, period, bullets });
+          }
+        }
+      }
+      return out;
+    }
+
     function loadLocalConfig() {
       try {
         const saved = JSON.parse(localStorage.getItem(LS_KEY) || "null");
@@ -350,6 +465,9 @@
           state.repo = saved.repo || state.repo;
           state.gh_token = saved.gh_token || "";
           state.gemini_key = saved.gemini_key || "";
+          state.openai_key = saved.openai_key || "";
+          state.anthropic_key = saved.anthropic_key || "";
+          state.preferred_provider = saved.preferred_provider || "gemini";
           state.master_resume_json = saved.master_resume_json || DEFAULT_RESUME;
           state.standard_answers_json = saved.standard_answers_json || DEFAULT_ANSWERS;
         }
@@ -359,8 +477,24 @@
       $("inRepo").value = state.repo;
       $("inGhToken").value = state.gh_token;
       $("inGeminiKey").value = state.gemini_key;
+      $("inOpenAiKey").value = state.openai_key;
+      $("inAnthropicKey").value = state.anthropic_key;
+      $("selProvider").value = state.preferred_provider;
       $("inResumeJson").value = JSON.stringify(state.master_resume_json, null, 2);
       $("inAnswersJson").value = JSON.stringify(state.standard_answers_json, null, 2);
+    }
+
+    function persistLocalState() {
+      localStorage.setItem(LS_KEY, JSON.stringify({
+        repo: state.repo,
+        gh_token: state.gh_token,
+        gemini_key: state.gemini_key,
+        openai_key: state.openai_key,
+        anthropic_key: state.anthropic_key,
+        preferred_provider: state.preferred_provider,
+        master_resume_json: state.master_resume_json,
+        standard_answers_json: state.standard_answers_json
+      }));
     }
 
     function saveLocalConfig() {
@@ -375,20 +509,15 @@
       state.repo = ($("inRepo").value || "arunodhay-pk/project-74-job-agent").trim();
       state.gh_token = $("inGhToken").value.trim();
       state.gemini_key = $("inGeminiKey").value.trim();
+      state.openai_key = $("inOpenAiKey").value.trim();
+      state.anthropic_key = $("inAnthropicKey").value.trim();
       state.master_resume_json = resumeObj;
       state.standard_answers_json = answersObj;
-      localStorage.setItem(LS_KEY, JSON.stringify({
-        repo: state.repo,
-        gh_token: state.gh_token,
-        gemini_key: state.gemini_key,
-        master_resume_json: state.master_resume_json,
-        standard_answers_json: state.standard_answers_json
-      }));
+      persistLocalState();
       showStatus("Settings saved locally in browser localStorage.", "ok");
       return true;
     }
 
-    // UTF-8 safe base64 helpers for GitHub Contents API
     function b64ToUtf8(b64) {
       const bin = atob(b64.replace(/\n/g, ""));
       const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
@@ -402,7 +531,6 @@
       return btoa(bin);
     }
 
-    // Parse deterministic SQLite INSERT statements from project74.sql
     function parseSqlValues(valStr) {
       const vals = [];
       let i = 0;
@@ -414,15 +542,9 @@
           i++;
           let s = "";
           while (i < n) {
-            if (valStr[i] === "'" && valStr[i + 1] === "'") {
-              s += "'";
-              i += 2;
-            } else if (valStr[i] === "'") {
-              i++;
-              break;
-            } else {
-              s += valStr[i++];
-            }
+            if (valStr[i] === "'" && valStr[i + 1] === "'") { s += "'"; i += 2; }
+            else if (valStr[i] === "'") { i++; break; }
+            else { s += valStr[i++]; }
           }
           vals.push(s);
           while (i < n && valStr[i] !== ",") i++;
@@ -443,9 +565,8 @@
     function parseProject74Sql(sqlText) {
       const jobs = [];
       const employers = {};
-      const lines = sqlText.split(/\r?\n/);
       const re = /^INSERT INTO (\w+) \(([^)]+)\) VALUES \((.*)\);$/;
-      for (const line of lines) {
+      for (const line of sqlText.split(/\r?\n/)) {
         const m = line.match(re);
         if (!m) continue;
         const table = m[1];
@@ -466,6 +587,10 @@
       } catch { return []; }
     }
 
+    function escapeHtml(s) {
+      return String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
     async function syncShortlist() {
       if (!state.gh_token) {
         showStatus("Please add your GitHub PAT in Setup & Backup first.", "err");
@@ -476,10 +601,7 @@
       try {
         const url = `https://api.github.com/repos/${state.repo}/contents/project74.sql?ref=state`;
         const resp = await fetch(url, {
-          headers: {
-            "Authorization": `Bearer ${state.gh_token}`,
-            "Accept": "application/vnd.github+json"
-          }
+          headers: { "Authorization": `Bearer ${state.gh_token}`, "Accept": "application/vnd.github+json" }
         });
         if (!resp.ok) throw new Error(`GitHub HTTP ${resp.status}`);
         const data = await resp.json();
@@ -492,13 +614,9 @@
           .sort((a, b) => (Number(b.ai_score || 0) - Number(a.ai_score || 0)) || String(b.first_seen || "").localeCompare(String(a.first_seen || "")));
         renderJobList();
         const urlKey = new URLSearchParams(window.location.search).get("key");
-        if (urlKey && state.jobs.some((j) => j.canonical_key === urlKey)) {
-          selectJob(urlKey);
-        } else if (state.jobs.length > 0 && !state.selectedKey) {
-          selectJob(state.jobs[0].canonical_key);
-        } else if (state.selectedKey) {
-          selectJob(state.selectedKey);
-        }
+        if (urlKey && state.jobs.some((j) => j.canonical_key === urlKey)) selectJob(urlKey);
+        else if (state.jobs.length > 0 && !state.selectedKey) selectJob(state.jobs[0].canonical_key);
+        else if (state.selectedKey) selectJob(state.selectedKey);
         showStatus(`Synced ${state.jobs.length} shortlisted (75+) role(s) from origin/state.`, "ok");
       } catch (e) {
         showStatus("Sync failed: " + e.message, "err");
@@ -520,7 +638,7 @@
         div.className = "job-item" + (j.canonical_key === state.selectedKey ? " active" : "");
         const stBadge = j.status === "applied"
           ? `<span class="badge badge-applied">applied</span>`
-          : `<span class="badge badge-open">${j.status || "open"}</span>`;
+          : `<span class="badge badge-open">${escapeHtml(j.status || "open")}</span>`;
         div.innerHTML = `
           <div class="job-top">
             <strong>${escapeHtml(j.title || j.requisition_id || j.canonical_key)}</strong>
@@ -536,16 +654,51 @@
       }
     }
 
-    function escapeHtml(s) {
-      return String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-    }
-
     function getSelectedJob() {
       return state.jobs.find((j) => j.canonical_key === state.selectedKey) || null;
     }
 
+    function formatExperienceToEditor(expList) {
+      const blocks = [];
+      for (const e of normalizeExperience(expList)) {
+        const hdr = [e.role, e.company, e.period].filter(Boolean).join(" | ");
+        const lines = [];
+        if (hdr) lines.push(`[${hdr}]`);
+        for (const b of toList(e.bullets)) lines.push(`- ${b}`);
+        if (lines.length) blocks.push(lines.join("\n"));
+      }
+      return blocks.join("\n\n");
+    }
+
+    function parseEditorExperience(text, fallbackMasterExp) {
+      const rawLines = String(text || "").split(/\r?\n/);
+      const sections = [];
+      let cur = null;
+      for (const raw of rawLines) {
+        const line = raw.trim();
+        if (!line) continue;
+        const hm = line.match(/^\[(.+)\]$/);
+        if (hm) {
+          const parts = hm[1].split("|").map((p) => p.trim());
+          cur = { role: parts[0] || "", company: parts[1] || "", period: parts[2] || "", bullets: [] };
+          sections.push(cur);
+        } else {
+          const b = line.replace(/^[-•*]\s*/, "").trim();
+          if (!b) continue;
+          if (!cur) {
+            const first = normalizeExperience(fallbackMasterExp)[0] || { role: "", company: "", period: "" };
+            cur = { role: first.role, company: first.company, period: first.period, bullets: [] };
+            sections.push(cur);
+          }
+          cur.bullets.push(b);
+        }
+      }
+      return sections.length ? sections : normalizeExperience(fallbackMasterExp);
+    }
+
     function selectJob(key) {
       state.selectedKey = key;
+      state.tailoredExperience = null;
       renderJobList();
       const j = getSelectedJob();
       if (!j) return;
@@ -563,79 +716,143 @@
       $("dMatched").innerHTML = matched.map((m) => `<span class="chip chip-match">${escapeHtml(m)}</span>`).join("") || `<span class="muted">—</span>`;
       $("dGaps").innerHTML = gaps.map((g) => `<span class="chip chip-gap">${escapeHtml(g)}</span>`).join("") || `<span class="muted">None</span>`;
 
-      // Pre-populate editor from local master resume so user can edit immediately
       const r = state.master_resume_json || DEFAULT_RESUME;
-      $("edSummary").value = r.summary || "";
-      const allBullets = (r.experience || []).flatMap((e) => e.bullets || []);
-      $("edBullets").value = allBullets.map((b) => `- ${b}`).join("\n");
-      $("edSkills").value = (r.skills || []).join(", ");
+      $("edSummary").value = typeof r.summary === "string" ? r.summary : toList(r.summary).join(" ");
+      $("edBullets").value = formatExperienceToEditor(r.experience);
+      $("edSkills").value = toList(r.skills, true).join(", ");
       $("edCover").value = "";
     }
 
-    async function callGeminiOnce(model, prompt) {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
-      return fetch(url, {
+    function buildTailorPrompt(j) {
+      const payload = j.notification_payload_json ? j.notification_payload_json : "";
+      return [
+        "You are a strictly truthful career coach tailoring a resume and cover letter for a Business Analyst role.",
+        "STRICT TRUTHFULNESS RULES:",
+        "1. NEVER invent, assume, or claim any skill, tool, or certification absent from MASTER_RESUME (for example, do NOT claim Power BI, Tableau, CBAP, or CRP unless explicitly present).",
+        "2. Ground every experience bullet strictly in MASTER_RESUME facts while emphasizing relevance to MATCHED_SKILLS.",
+        "3. Return STRICT JSON ONLY matching this exact schema (no extra commentary):",
+        '{"summary": "<2-3 sentence tailored summary>", "experience": [{"role": "...", "company": "...", "period": "...", "bullets": ["...", "..."]}], "skills": ["skill1", "skill2"], "cover_letter": "<concise 3-paragraph cover letter>"}',
+        "",
+        `JOB TITLE: ${j.title || j.requisition_id || j.canonical_key}`,
+        `COMPANY: ${j.company_slug}`,
+        `LOCATION: ${j.location || ""}`,
+        `APPLY URL: ${j.apply_url || ""}`,
+        `AI SCORE: ${j.ai_score || ""}`,
+        `MATCHED_SKILLS: ${j.matched_skills_json || "[]"}`,
+        `SKILL_GAPS (DO NOT CLAIM): ${j.skill_gaps_json || "[]"}`,
+        payload ? `JOB_DETAILS: ${payload}` : "",
+        `MASTER_RESUME_JSON: ${JSON.stringify(state.master_resume_json)}`
+      ].filter(Boolean).join("\n");
+    }
+
+    function applyTailoredJson(rawText) {
+      let text = String(rawText || "").trim();
+      if (text.startsWith("```")) text = text.replace(/^```(?:json)?\s*|\s*```$/gi, "").trim();
+      const firstBrace = text.indexOf("{");
+      const lastBrace = text.lastIndexOf("}");
+      if (firstBrace >= 0 && lastBrace > firstBrace) text = text.slice(firstBrace, lastBrace + 1);
+      const out = JSON.parse(text);
+      if (out.summary !== undefined) {
+        $("edSummary").value = typeof out.summary === "string" ? out.summary : toList(out.summary).join(" ");
+      }
+      if (out.experience) {
+        state.tailoredExperience = normalizeExperience(out.experience);
+        $("edBullets").value = formatExperienceToEditor(state.tailoredExperience);
+      } else if (out.bullets) {
+        $("edBullets").value = toList(out.bullets).map((b) => `- ${b}`).join("\n");
+      }
+      if (out.skills !== undefined) {
+        $("edSkills").value = toList(out.skills, true).join(", ");
+      }
+      if (out.cover_letter !== undefined) {
+        $("edCover").value = typeof out.cover_letter === "string" ? out.cover_letter : toList(out.cover_letter).join("\n\n");
+      }
+    }
+
+    async function callGemini(prompt) {
+      const callOne = (model) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": state.gemini_key },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { responseMimeType: "application/json", thinkingConfig: { thinkingLevel: "LOW" } }
+        })
+      });
+      let resp = await callOne(GEMINI_PRIMARY);
+      if (resp.status === 503 || resp.status === 429) {
+        showStatus(`${GEMINI_PRIMARY} HTTP ${resp.status}; retrying after 4s...`, "ok");
+        await new Promise((r) => setTimeout(r, 4000));
+        resp = await callOne(GEMINI_PRIMARY);
+      }
+      if (resp.status === 503 || resp.status === 429) {
+        showStatus(`Falling back to ${GEMINI_FALLBACK}...`, "ok");
+        resp = await callOne(GEMINI_FALLBACK);
+      }
+      if (!resp.ok) throw new Error(`Gemini HTTP ${resp.status}`);
+      const data = await resp.json();
+      return data.candidates[0].content.parts[0].text;
+    }
+
+    async function callOpenAi(prompt) {
+      const resp = await fetch("https://api.openai.com/v1/chat/completions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${state.openai_key}` },
+        body: JSON.stringify({
+          model: OPENAI_MODEL,
+          response_format: { type: "json_object" },
+          messages: [
+            { role: "system", content: "Return strict JSON only. Never fabricate unheld skills or certifications." },
+            { role: "user", content: prompt }
+          ]
+        })
+      });
+      if (!resp.ok) throw new Error(`OpenAI HTTP ${resp.status}`);
+      const data = await resp.json();
+      return data.choices[0].message.content;
+    }
+
+    async function callAnthropic(prompt) {
+      const resp = await fetch("https://api.anthropic.com/v1/messages", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "x-goog-api-key": state.gemini_key
+          "x-api-key": state.anthropic_key,
+          "anthropic-version": "2023-06-01",
+          "anthropic-dangerous-direct-browser-access": "true"
         },
         body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: {
-            responseMimeType: "application/json",
-            thinkingConfig: { thinkingLevel: "LOW" }
-          }
+          model: ANTHROPIC_MODEL,
+          max_tokens: 2048,
+          messages: [{ role: "user", content: prompt }]
         })
       });
+      if (!resp.ok) throw new Error(`Anthropic HTTP ${resp.status}`);
+      const data = await resp.json();
+      return (data.content || []).map((c) => c.text || "").join("\n");
     }
 
-    async function tailorWithGemini() {
+    async function tailorWithAi() {
       const j = getSelectedJob();
       if (!j) return;
-      if (!state.gemini_key) {
-        showStatus("Please add your Gemini API key in Setup & Backup first.", "err");
+      const provider = $("selProvider").value;
+      const keyMap = { gemini: state.gemini_key, openai: state.openai_key, anthropic: state.anthropic_key };
+      if (!keyMap[provider]) {
+        showStatus(`Please add your ${provider.toUpperCase()} API key in Setup & Backup, or use '$0 Copy Prompt / Paste AI JSON Reply'.`, "err");
         $("drawerBackdrop").classList.add("open");
         return;
       }
       $("btnTailor").disabled = true;
-      showStatus(`Tailoring with ${GEMINI_PRIMARY}...`, "ok");
-      const prompt = [
-        "You are a strictly truthful career coach tailoring a resume and cover letter for a Business Analyst role.",
-        "STRICT RULES:",
-        "1. NEVER invent, assume, or claim any skill, tool, or certification absent from MASTER_RESUME (e.g., do NOT claim Power BI, Tableau, CBAP, or CRP unless explicitly present).",
-        "2. Ground every experience bullet strictly in MASTER_RESUME facts while highlighting relevance to MATCHED_SKILLS.",
-        "3. Return STRICT JSON ONLY: {\"summary\": \"...\", \"bullets\": [\"...\"], \"skills\": [\"...\"], \"cover_letter\": \"...\"}.",
-        "",
-        `JOB: ${j.title} at ${j.company_slug} (${j.location || ""})`,
-        `MATCHED_SKILLS: ${j.matched_skills_json || "[]"}`,
-        `SKILL_GAPS (do NOT claim): ${j.skill_gaps_json || "[]"}`,
-        `MASTER_RESUME: ${JSON.stringify(state.master_resume_json)}`
-      ].join("\n");
-
+      showStatus(`Tailoring via ${provider}...`, "ok");
       try {
-        let resp = await callGeminiOnce(GEMINI_PRIMARY, prompt);
-        if (resp.status === 503 || resp.status === 429) {
-          showStatus(`${GEMINI_PRIMARY} returned ${resp.status}; retrying after 4s...`, "ok");
-          await new Promise((r) => setTimeout(r, 4000));
-          resp = await callGeminiOnce(GEMINI_PRIMARY, prompt);
-        }
-        if (resp.status === 503 || resp.status === 429) {
-          showStatus(`Falling back to ${GEMINI_FALLBACK}...`, "ok");
-          resp = await callGeminiOnce(GEMINI_FALLBACK, prompt);
-        }
-        if (!resp.ok) throw new Error(`Gemini HTTP ${resp.status}`);
-        const data = await resp.json();
-        let text = data.candidates[0].content.parts[0].text.trim();
-        if (text.startsWith("```")) text = text.replace(/^```(?:json)?\s*|\s*```$/gi, "").trim();
-        const out = JSON.parse(text);
-        $("edSummary").value = out.summary || "";
-        $("edBullets").value = (out.bullets || []).map((b) => (b.startsWith("-") ? b : `- ${b}`)).join("\n");
-        $("edSkills").value = (out.skills || []).join(", ");
-        $("edCover").value = out.cover_letter || "";
-        showStatus("Tailoring complete. Review and edit before downloading.", "ok");
+        const prompt = buildTailorPrompt(j);
+        let raw;
+        if (provider === "openai") raw = await callOpenAi(prompt);
+        else if (provider === "anthropic") raw = await callAnthropic(prompt);
+        else raw = await callGemini(prompt);
+        applyTailoredJson(raw);
+        showStatus(`Tailoring complete (${provider}). Review, Preview PDF, or Download.`, "ok");
       } catch (e) {
-        showStatus("Gemini tailoring failed: " + e.message, "err");
+        showStatus(`AI tailoring failed (${provider}): ${e.message}`, "err");
       } finally {
         $("btnTailor").disabled = false;
       }
@@ -659,62 +876,147 @@
       setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
     }
 
-    function downloadResumePdf() {
-      const j = getSelectedJob();
-      if (!j) return;
+    // Build ATS-standard vector PDF (mm units, 14mm margins, auto page breaks at y > 272)
+    function buildResumePdfDoc() {
       const { jsPDF } = window.jspdf;
-      const doc = new jsPDF({ unit: "pt", format: "a4" });
+      const doc = new jsPDF({ unit: "mm", format: "a4" });
       const r = state.master_resume_json || DEFAULT_RESUME;
-      const margin = 44;
-      const maxW = 595 - margin * 2;
-      let y = 50;
+      const margin = 14;
+      const pageW = 210;
+      const maxW = pageW - margin * 2;
+      let y = 16;
 
-      const addLine = (txt, size = 10, bold = false, gap = 14) => {
-        if (!txt) return;
-        doc.setFont("helvetica", bold ? "bold" : "normal");
-        doc.setFontSize(size);
-        const wrapped = doc.splitTextToSize(String(txt), maxW);
-        for (const line of wrapped) {
-          if (y > 785) { doc.addPage(); y = 50; }
-          doc.text(line, margin, y);
-          y += gap;
+      const ensureSpace = (needed = 6) => {
+        if (y + needed > 272) {
+          doc.addPage();
+          y = 16;
         }
       };
 
-      const addHeading = (title) => {
-        y += 6;
-        addLine(title.toUpperCase(), 11, true, 14);
-        doc.setDrawColor(180);
-        doc.line(margin, y - 9, margin + maxW, y - 9);
-        y += 4;
+      const addWrapped = (text, opts = {}) => {
+        const s = String(text || "").trim();
+        if (!s) return;
+        const size = opts.size || 9.8;
+        const bold = Boolean(opts.bold);
+        const indent = opts.indent || 0;
+        const lineH = opts.lineH || 4.6;
+        doc.setFont("helvetica", bold ? "bold" : "normal");
+        doc.setFontSize(size);
+        doc.setTextColor(opts.color || 25);
+        const lines = doc.splitTextToSize(s, maxW - indent);
+        for (const ln of lines) {
+          ensureSpace(lineH);
+          doc.text(ln, margin + indent, y);
+          y += lineH;
+        }
       };
 
-      addLine(r.full_name || "Candidate Resume", 17, true, 20);
-      const contact = [r.location, r.phone, r.email, r.linkedin].filter(Boolean).join("  |  ");
-      if (contact) addLine(contact, 9.5, false, 14);
+      const addSection = (title) => {
+        ensureSpace(11);
+        y += 3.5;
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(10.5);
+        doc.setTextColor(15, 23, 42);
+        doc.text(title.toUpperCase(), margin, y);
+        y += 1.5;
+        doc.setDrawColor(160, 174, 192);
+        doc.setLineWidth(0.3);
+        doc.line(margin, y, pageW - margin, y);
+        y += 4.5;
+      };
 
-      addHeading("Professional Summary");
-      addLine($("edSummary").value.trim(), 10, false, 14);
+      // Top Header
+      addWrapped(r.full_name || "Candidate Name", { size: 16, bold: true, lineH: 6.5, color: 10 });
+      const subline = [r.headline, r.location].filter((v) => v && String(v).trim()).join("  |  ");
+      if (subline) addWrapped(subline, { size: 10, bold: false, lineH: 4.8, color: 60 });
+      const contact = [r.email, r.phone, r.linkedin, r.portfolio].filter((v) => v && String(v).trim()).join("  |  ");
+      if (contact) addWrapped(contact, { size: 9, bold: false, lineH: 4.5, color: 75 });
 
-      addHeading("Core Skills");
-      addLine($("edSkills").value.trim(), 10, false, 14);
-
-      addHeading("Relevant Experience Highlights");
-      const bullets = $("edBullets").value.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-      for (const b of bullets) addLine(b.startsWith("-") ? "• " + b.slice(1).trim() : "• " + b, 10, false, 14);
-
-      if ((r.education || []).length) {
-        addHeading("Education");
-        for (const ed of r.education) addLine(typeof ed === "string" ? ed : Object.values(ed).filter(Boolean).join(" — "), 10, false, 14);
+      // Professional Summary
+      const summaryTxt = $("edSummary").value.trim();
+      if (summaryTxt) {
+        addSection("Professional Summary");
+        addWrapped(summaryTxt, { size: 9.8, lineH: 4.6 });
       }
-      if ((r.certifications || []).length) {
-        addHeading("Certifications");
-        for (const c of r.certifications) addLine(typeof c === "string" ? c : Object.values(c).filter(Boolean).join(" — "), 10, false, 14);
+
+      // Experience
+      const expList = parseEditorExperience($("edBullets").value, r.experience);
+      if (expList.length) {
+        addSection("Experience");
+        for (const exp of expList) {
+          const left = [exp.role, exp.company].filter(Boolean).join(" — ");
+          const right = exp.period || "";
+          if (left || right) {
+            ensureSpace(6);
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(10);
+            doc.setTextColor(15, 23, 42);
+            if (left) doc.text(left, margin, y);
+            if (right) {
+              doc.setFont("helvetica", "normal");
+              doc.setFontSize(9.2);
+              doc.setTextColor(80);
+              doc.text(right, pageW - margin, y, { align: "right" });
+            }
+            y += 4.8;
+          }
+          for (const b of toList(exp.bullets)) {
+            const wrapped = doc.splitTextToSize(b, maxW - 5);
+            for (let idx = 0; idx < wrapped.length; idx++) {
+              ensureSpace(4.5);
+              doc.setFont("helvetica", "normal");
+              doc.setFontSize(9.6);
+              doc.setTextColor(25);
+              if (idx === 0) doc.text("•", margin + 1.5, y);
+              doc.text(wrapped[idx], margin + 5, y);
+              y += 4.4;
+            }
+          }
+          y += 1.5;
+        }
       }
 
+      // Core Skills
+      const skills = toList($("edSkills").value, true);
+      if (skills.length) {
+        addSection("Core Skills");
+        addWrapped(skills.join("  •  "), { size: 9.6, lineH: 4.6 });
+      }
+
+      // Certifications (safe string/array normalization)
+      const certs = toList(r.certifications);
+      if (certs.length) {
+        addSection("Certifications");
+        for (const c of certs) addWrapped(`•  ${c}`, { size: 9.6, indent: 1.5, lineH: 4.5 });
+      }
+
+      // Education (safe string/array normalization)
+      const edu = toList(r.education);
+      if (edu.length) {
+        addSection("Education");
+        for (const e of edu) addWrapped(e, { size: 9.6, lineH: 4.6 });
+      }
+
+      return doc;
+    }
+
+    function downloadResumePdf() {
+      const j = getSelectedJob();
+      if (!j) return;
+      const doc = buildResumePdfDoc();
       const filename = `${candidatePrefix()}_${safeFileSegment(j.company_slug)}_Resume.pdf`;
       doc.save(filename);
       showStatus(`Downloaded selectable-text PDF: ${filename}`, "ok");
+    }
+
+    function previewResumePdf() {
+      const j = getSelectedJob();
+      if (!j) return;
+      const doc = buildResumePdfDoc();
+      if (state.previewBlobUrl) URL.revokeObjectURL(state.previewBlobUrl);
+      state.previewBlobUrl = doc.output("bloburl");
+      $("pdfFrame").src = state.previewBlobUrl;
+      $("pdfModal").classList.add("open");
     }
 
     async function downloadCoverDocx() {
@@ -723,8 +1025,8 @@
       const { Document, Packer, Paragraph, TextRun } = window.docx;
       const r = state.master_resume_json || DEFAULT_RESUME;
       const paras = [];
-      if (r.full_name) paras.push(new Paragraph({ children: [new TextRun({ text: r.full_name, bold: true, size: 28 })] }));
-      const contact = [r.location, r.phone, r.email].filter(Boolean).join(" | ");
+      if (r.full_name) paras.push(new Paragraph({ children: [new TextRun({ text: String(r.full_name), bold: true, size: 28 })] }));
+      const contact = [r.location, r.phone, r.email, r.linkedin].filter(Boolean).join(" | ");
       if (contact) paras.push(new Paragraph({ children: [new TextRun({ text: contact, size: 20, color: "555555" })], spacing: { after: 240 } }));
       paras.push(new Paragraph({ children: [new TextRun({ text: `Re: ${j.title || j.canonical_key} (${j.company_slug})`, bold: true, size: 22 })], spacing: { after: 200 } }));
 
@@ -745,6 +1047,7 @@
       const emp = state.employers[j.company_slug] || {};
       const co = safeFileSegment(j.company_slug);
       const req = safeFileSegment(j.requisition_id || j.event_id);
+      const exp = parseEditorExperience($("edBullets").value, state.master_resume_json.experience);
       const packet = {
         schema_version: "1.0",
         generated_at: new Date().toISOString(),
@@ -760,8 +1063,9 @@
           cover_letter_docx: `${candidatePrefix()}_${co}_Cover_Letter.docx`
         },
         tailored_summary: $("edSummary").value.trim(),
-        tailored_bullets: $("edBullets").value.split(/\r?\n/).map((l) => l.replace(/^[-•]\s*/, "").trim()).filter(Boolean),
-        skills: $("edSkills").value.split(",").map((s) => s.trim()).filter(Boolean),
+        tailored_experience: exp,
+        tailored_bullets: exp.flatMap((e) => toList(e.bullets)),
+        skills: toList($("edSkills").value, true),
         cover_letter: $("edCover").value.trim(),
         standard_answers: state.standard_answers_json
       };
@@ -783,7 +1087,6 @@
       showStatus(`Marking ${j.canonical_key} as applied on origin/state...`, "ok");
       try {
         const nowIso = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
-        // Re-fetch latest project74.sql to avoid stale SHA conflicts
         const sqlUrl = `https://api.github.com/repos/${state.repo}/contents/project74.sql?ref=state`;
         const r1 = await fetch(sqlUrl, {
           headers: { "Authorization": `Bearer ${state.gh_token}`, "Accept": "application/vnd.github+json" }
@@ -792,11 +1095,9 @@
         const f1 = await r1.json();
         const sqlText = b64ToUtf8(f1.content);
 
-        // Update matching INSERT INTO jobs line
-        const lines = sqlText.split(/\r?\n/);
         const re = /^INSERT INTO jobs \(([^)]+)\) VALUES \((.*)\);$/;
         let updated = false;
-        const newLines = lines.map((line) => {
+        const newLines = sqlText.split(/\r?\n/).map((line) => {
           const m = line.match(re);
           if (!m) return line;
           const cols = m[1].split(",").map((c) => c.trim());
@@ -814,55 +1115,27 @@
 
         const putSql = await fetch(`https://api.github.com/repos/${state.repo}/contents/project74.sql`, {
           method: "PUT",
-          headers: {
-            "Authorization": `Bearer ${state.gh_token}`,
-            "Accept": "application/vnd.github+json",
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            message: `Mark ${j.canonical_key} as applied via Prep Studio`,
-            content: utf8ToB64(newLines.join("\n")),
-            sha: f1.sha,
-            branch: "state"
-          })
+          headers: { "Authorization": `Bearer ${state.gh_token}`, "Accept": "application/vnd.github+json", "Content-Type": "application/json" },
+          body: JSON.stringify({ message: `Mark ${j.canonical_key} as applied via Prep Studio`, content: utf8ToB64(newLines.join("\n")), sha: f1.sha, branch: "state" })
         });
         if (!putSql.ok) throw new Error(`GitHub update project74.sql HTTP ${putSql.status}`);
 
-        // Also update SHORTLIST_75_PLUS.md with applied tag if present
         try {
           const mdUrl = `https://api.github.com/repos/${state.repo}/contents/SHORTLIST_75_PLUS.md?ref=state`;
-          const r2 = await fetch(mdUrl, {
-            headers: { "Authorization": `Bearer ${state.gh_token}`, "Accept": "application/vnd.github+json" }
-          });
+          const r2 = await fetch(mdUrl, { headers: { "Authorization": `Bearer ${state.gh_token}`, "Accept": "application/vnd.github+json" } });
           if (r2.ok) {
             const f2 = await r2.json();
             const mdText = b64ToUtf8(f2.content);
-            const updatedMd = mdText.split(/\r?\n/).map((ln) => {
-              if (j.event_id && ln.includes(j.event_id) && !ln.includes("(applied)")) {
-                return ln.replace(`\`${j.event_id}\``, `\`${j.event_id}\` (applied)`);
-              }
-              return ln;
-            }).join("\n");
+            const updatedMd = mdText.split(/\r?\n/).map((ln) => (j.event_id && ln.includes(j.event_id) && !ln.includes("(applied)")) ? ln.replace(`\`${j.event_id}\``, `\`${j.event_id}\` (applied)`) : ln).join("\n");
             if (updatedMd !== mdText) {
               await fetch(`https://api.github.com/repos/${state.repo}/contents/SHORTLIST_75_PLUS.md`, {
                 method: "PUT",
-                headers: {
-                  "Authorization": `Bearer ${state.gh_token}`,
-                  "Accept": "application/vnd.github+json",
-                  "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                  message: `Update SHORTLIST_75_PLUS.md: ${j.canonical_key} applied`,
-                  content: utf8ToB64(updatedMd),
-                  sha: f2.sha,
-                  branch: "state"
-                })
+                headers: { "Authorization": `Bearer ${state.gh_token}`, "Accept": "application/vnd.github+json", "Content-Type": "application/json" },
+                body: JSON.stringify({ message: `Update SHORTLIST_75_PLUS.md: ${j.canonical_key} applied`, content: utf8ToB64(updatedMd), sha: f2.sha, branch: "state" })
               });
             }
           }
-        } catch (mdErr) {
-          console.warn("SHORTLIST_75_PLUS.md update skipped", mdErr);
-        }
+        } catch (mdErr) { console.warn("SHORTLIST_75_PLUS.md update skipped", mdErr); }
 
         j.status = "applied";
         j.applied_at = nowIso;
@@ -880,9 +1153,42 @@
     $("btnCloseSetup").onclick = () => $("drawerBackdrop").classList.remove("open");
     $("drawerBackdrop").onclick = (e) => { if (e.target === $("drawerBackdrop")) $("drawerBackdrop").classList.remove("open"); };
     $("btnSaveSetup").onclick = () => { if (saveLocalConfig()) $("drawerBackdrop").classList.remove("open"); };
+    $("selProvider").onchange = () => { state.preferred_provider = $("selProvider").value; persistLocalState(); };
     $("btnSync").onclick = syncShortlist;
     $("chkShowApplied").onchange = renderJobList;
-    $("btnTailor").onclick = tailorWithGemini;
+    $("btnTailor").onclick = tailorWithAi;
+
+    $("btnCopyPrompt").onclick = async () => {
+      const j = getSelectedJob();
+      if (!j) return;
+      const prompt = buildTailorPrompt(j);
+      try {
+        await navigator.clipboard.writeText(prompt);
+        showStatus("Copied prompt! Paste it into ChatGPT or Claude, then click 'Paste AI JSON Reply'.", "ok");
+      } catch {
+        $("inPasteJson").value = prompt;
+        $("pasteModal").classList.add("open");
+        showStatus("Clipboard blocked — copy the prompt manually from the box.", "ok");
+      }
+    };
+
+    $("btnOpenPaste").onclick = () => { $("inPasteJson").value = ""; $("pasteModal").classList.add("open"); };
+    $("btnClosePaste").onclick = () => $("pasteModal").classList.remove("open");
+    $("pasteModal").onclick = (e) => { if (e.target === $("pasteModal")) $("pasteModal").classList.remove("open"); };
+    $("btnApplyPaste").onclick = () => {
+      try {
+        applyTailoredJson($("inPasteJson").value);
+        $("pasteModal").classList.remove("open");
+        showStatus("Applied ChatGPT / Claude JSON to the editor. Review, Preview PDF, or Download.", "ok");
+      } catch (e) {
+        showStatus("Could not parse pasted JSON: " + e.message, "err");
+      }
+    };
+
+    $("btnPreviewPdf").onclick = previewResumePdf;
+    $("btnClosePdf").onclick = () => $("pdfModal").classList.remove("open");
+    $("pdfModal").onclick = (e) => { if (e.target === $("pdfModal")) $("pdfModal").classList.remove("open"); };
+    $("btnPdfFromPreview").onclick = downloadResumePdf;
     $("btnPdf").onclick = downloadResumePdf;
     $("btnDocx").onclick = downloadCoverDocx;
     $("btnPacket").onclick = downloadAutofillPacket;
