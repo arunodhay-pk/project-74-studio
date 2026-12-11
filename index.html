@@ -70,9 +70,9 @@
 
     .layout {
       display: grid;
-      grid-template-columns: 330px 1fr;
+      grid-template-columns: 320px 1fr;
       gap: 16px;
-      max-width: 1380px;
+      max-width: 1400px;
       margin: 0 auto;
       padding: 16px;
     }
@@ -85,11 +85,18 @@
       border-radius: var(--radius);
       padding: 14px;
     }
-    .card h2 { margin: 0 0 10px; font-size: 0.98rem; }
+    .subcard {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-top: 12px;
+    }
+    .card h2, .subcard h3 { margin: 0 0 8px; font-size: 0.96rem; }
     .muted { color: var(--muted); font-size: 0.84rem; }
     .status-bar {
       padding: 10px 14px;
-      max-width: 1348px;
+      max-width: 1368px;
       margin: 12px auto 0;
       border-radius: 8px;
       background: var(--surface);
@@ -99,6 +106,7 @@
     }
     .status-bar.show { display: block; }
     .status-bar.ok { border-color: var(--green); color: #bbf7d0; }
+    .status-bar.warn { border-color: var(--amber); color: #fde68a; background: rgba(146, 64, 14, 0.22); }
     .status-bar.err { border-color: var(--red); color: #fecaca; }
 
     .job-list { display: flex; flex-direction: column; gap: 10px; max-height: 76vh; overflow-y: auto; }
@@ -121,6 +129,34 @@
     .chip { font-size: 0.75rem; padding: 2px 8px; border-radius: 6px; background: var(--surface-2); color: var(--text); }
     .chip-gap { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
     .chip-match { background: rgba(34, 197, 94, 0.14); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.3); }
+
+    .score-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .score-pill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .score-pill .lbl { font-size: 0.74rem; color: var(--muted); }
+    .score-pill .val { font-size: 1rem; font-weight: 700; color: var(--accent); }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 10px;
+    }
+    @media (max-width: 720px) {
+      .two-col { grid-template-columns: 1fr; }
+    }
+
+    ul.clean { margin: 6px 0 0; padding-left: 18px; font-size: 0.85rem; }
+    ul.clean li { margin-bottom: 4px; }
 
     label { display: block; font-size: 0.82rem; font-weight: 600; color: var(--muted); margin: 12px 0 4px; }
     input[type="text"], input[type="password"], textarea {
@@ -167,7 +203,7 @@
     }
     .modal-backdrop.open { display: flex; }
     .modal {
-      width: min(860px, 96vw);
+      width: min(880px, 96vw);
       max-height: 92vh;
       overflow-y: auto;
       background: var(--surface);
@@ -248,19 +284,70 @@
           <button id="btnMarkApplied" class="btn-green">Mark as Applied</button>
         </div>
 
+        <!-- Coach Match Breakdown (50/30/10/10) + Flags -->
+        <div id="coachMatchCard" class="subcard" style="display:none;">
+          <div class="job-top">
+            <h3 style="margin:0;">Match Score Breakdown (50 / 30 / 10 / 10)</h3>
+            <span id="mbChance" class="badge badge-score"></span>
+          </div>
+          <div id="mbLowConf" class="status-bar warn" style="margin:8px 0 0;">
+            Low-Confidence JD Warning: Job description is short or missing key details — verify full requirements on the portal before submitting.
+          </div>
+          <div class="score-grid">
+            <div class="score-pill"><div class="lbl">Overall Match</div><div id="mbOverall" class="val">—</div></div>
+            <div class="score-pill"><div class="lbl">Skills &amp; Resp. (50%)</div><div id="mbSkills" class="val">—</div></div>
+            <div class="score-pill"><div class="lbl">Experience (30%)</div><div id="mbExp" class="val">—</div></div>
+            <div class="score-pill"><div class="lbl">Education (10%)</div><div id="mbEdu" class="val">—</div></div>
+            <div class="score-pill"><div class="lbl">Keyword Evidence (10%)</div><div id="mbKw" class="val">—</div></div>
+          </div>
+          <div id="mbFlagsWrap" style="margin-top:10px; display:none;">
+            <div class="muted"><strong>Hard-Requirement, Location, Work-Auth &amp; Deadline Flags:</strong></div>
+            <ul id="mbFlags" class="clean" style="color:#fca5a5;"></ul>
+          </div>
+        </div>
+
+        <!-- Short Summary & Questions to Confirm -->
+        <div id="shortSummaryCard" class="subcard" style="display:none;">
+          <h3>Short Summary (Changes, Gaps &amp; Pre-Apply Checklist)</h3>
+          <div id="shortSummaryText" style="font-size:0.88rem; white-space:pre-wrap;"></div>
+          <div id="questionsWrap" style="margin-top:10px; display:none;">
+            <div class="muted"><strong>Questions to Confirm Before Claiming:</strong></div>
+            <ul id="questionsList" class="clean" style="color:#fde68a;"></ul>
+          </div>
+        </div>
+
         <hr class="divider" />
 
-        <label for="edSummary">Tailored Summary</label>
+        <label for="edHeaderFocus">Header Focus Line (displayed next to "Business Analyst")</label>
+        <input id="edHeaderFocus" type="text" placeholder="Requirements, UAT & Process Improvement | Reporting & Automation | Oracle Systems" />
+
+        <label for="edSummary">Tailored Professional Summary</label>
         <textarea id="edSummary" placeholder="Click 'Tailor with AI', paste a ChatGPT/Claude JSON reply, or edit directly..."></textarea>
 
-        <label for="edBullets">Tailored Experience Bullets (one per line; optional [Role | Company | Period] headers)</label>
-        <textarea id="edBullets" style="min-height:150px;" placeholder="- Verbatim grounded achievement bullet..."></textarea>
+        <label for="edBullets">Tailored Experience Bullets (reordered verbatim — [Role | Company | Period] headers)</label>
+        <textarea id="edBullets" style="min-height:175px;" placeholder="[Business Analyst | Trigent Software | Period]&#10;- Verbatim grounded achievement bullet..."></textarea>
 
-        <label for="edSkills">Skills (comma-separated)</label>
-        <textarea id="edSkills" style="min-height:64px;" placeholder="Oracle Fusion, OSVC, BRDs, FRDs, UAT, SQL, Power Query..."></textarea>
+        <label for="edSkills">Core Skills (comma-separated)</label>
+        <textarea id="edSkills" style="min-height:64px;" placeholder="Oracle Fusion, Oracle Service Cloud, CPQ, FOM, OSM, AR, BRDs, FRDs, UAT, SQL, Power Query..."></textarea>
 
-        <label for="edCover">Tailored Cover Letter</label>
-        <textarea id="edCover" style="min-height:170px;" placeholder="Tailored cover letter ready for .docx export or copy-paste..."></textarea>
+        <div class="two-col">
+          <div>
+            <div class="filter-row" style="margin:10px 0 4px;">
+              <label for="edPortalSkills" style="margin:0;">Portal Skills (One Per Line — No Numbers)</label>
+              <button id="btnCopyPortalSkills" style="padding:4px 9px; font-size:0.78rem;">Copy Portal Skills</button>
+            </div>
+            <textarea id="edPortalSkills" style="min-height:130px;" placeholder="Requirements Gathering&#10;Process Mapping&#10;User Acceptance Testing&#10;SQL"></textarea>
+          </div>
+          <div>
+            <label style="margin:10px 0 4px;">Skills to Leave Out &amp; Why</label>
+            <div id="portalExcludeList" class="subcard" style="margin-top:0; min-height:130px; max-height:180px; overflow-y:auto;">
+              <span class="muted">Run AI tailoring or paste JSON to see excluded JD skills and reasons.</span>
+            </div>
+          </div>
+        </div>
+
+        <label for="edCover">Tailored 1-Page Cover Letter (Plain Human Words)</label>
+        <textarea id="edCover" style="min-height:175px;" placeholder="Simple, honest 1-page cover letter ready for .docx export..."></textarea>
 
         <div class="actions-row">
           <button id="btnPreviewPdf">Preview PDF</button>
@@ -313,14 +400,14 @@
 
   <!-- Paste AI JSON Reply Modal ($0 ChatGPT / Claude mode) -->
   <div id="pasteModal" class="modal-backdrop">
-    <div class="modal" style="width:min(680px,96vw);">
+    <div class="modal" style="width:min(700px,96vw);">
       <div class="drawer-hdr">
         <h2 style="margin:0;">Paste ChatGPT / Claude JSON Reply ($0 Mode)</h2>
         <button id="btnClosePaste">Close</button>
       </div>
       <div id="pasteBanner" class="status-bar ok" style="margin:0;"></div>
       <p class="muted" style="margin:0;">Paste the JSON response returned by ChatGPT or Claude (markdown <code>```json</code> code fences are stripped automatically).</p>
-      <textarea id="inPasteJson" class="mono" style="min-height:240px;" placeholder='{"summary": "...", "experience": [...], "skills": [...], "cover_letter": "..."}'></textarea>
+      <textarea id="inPasteJson" class="mono" style="min-height:240px;" placeholder='{"header_focus": "...", "summary": "...", "experience": [...], "skills": [...], "cover_letter": "...", "portal_skills": [...], "portal_skills_exclude": [...], "match_breakdown": {...}, "short_summary": "...", "questions_to_confirm": [...]}'></textarea>
       <div class="actions-row">
         <button id="btnApplyPaste" class="btn-green">Apply to Editor</button>
       </div>
@@ -331,7 +418,7 @@
   <div id="pdfModal" class="modal-backdrop">
     <div class="modal">
       <div class="drawer-hdr">
-        <h2 style="margin:0;">ATS Resume PDF Preview</h2>
+        <h2 style="margin:0;">2-Page ATS Resume PDF Preview</h2>
         <div class="hdr-actions">
           <button id="btnPdfFromPreview" class="btn-primary">Download Resume (.pdf)</button>
           <button id="btnClosePdf">Close</button>
@@ -355,7 +442,8 @@
 
     const DEFAULT_RESUME = {
       full_name: "",
-      headline: "Business Analyst",
+      designation: "Business Analyst",
+      headline: "Requirements, UAT & Process Improvement | Reporting & Automation | Oracle Systems",
       email: "",
       phone: "",
       location: "Bengaluru, India",
@@ -363,12 +451,7 @@
       portfolio: "",
       summary: "",
       experience: [
-        {
-          role: "",
-          company: "",
-          period: "",
-          bullets: []
-        }
+        { role: "Business Analyst", company: "", period: "", bullets: [] }
       ],
       skills: [],
       certifications: [],
@@ -396,7 +479,7 @@
       jobs: [],
       employers: {},
       selectedKey: null,
-      tailoredExperience: null,
+      coachOutput: null,
       rawSql: "",
       sqlSha: "",
       previewBlobUrl: null
@@ -410,7 +493,6 @@
       el.className = "status-bar show " + kind;
     }
 
-    // Safe normalizer: accepts plain string, array of strings, or array of objects — NEVER iterates chars of a string
     function toList(val, splitCommas = false) {
       if (val === null || val === undefined) return [];
       if (Array.isArray(val)) {
@@ -421,7 +503,9 @@
             const s = item.trim();
             if (s) out.push(s);
           } else if (typeof item === "object") {
-            const parts = Object.values(item).filter((v) => v !== null && v !== undefined && String(v).trim() !== "").map((v) => String(v).trim());
+            const parts = Object.entries(item)
+              .filter(([k, v]) => k !== "url" && v !== null && v !== undefined && String(v).trim() !== "")
+              .map(([, v]) => String(v).trim());
             if (parts.length) out.push(parts.join(" — "));
           } else {
             out.push(String(item).trim());
@@ -436,10 +520,32 @@
         return parts.map((x) => x.replace(/^[-•*]\s*/, "").trim()).filter(Boolean);
       }
       if (typeof val === "object") {
-        const parts = Object.values(val).filter((v) => v !== null && v !== undefined && String(v).trim() !== "").map((v) => String(v).trim());
+        const parts = Object.entries(val)
+          .filter(([k, v]) => k !== "url" && v !== null && v !== undefined && String(v).trim() !== "")
+          .map(([, v]) => String(v).trim());
         return parts.length ? [parts.join(" — ")] : [];
       }
       return [String(val).trim()].filter(Boolean);
+    }
+
+    function normalizeCertObjects(val) {
+      if (!val) return [];
+      const arr = Array.isArray(val) ? val : [val];
+      const out = [];
+      for (const item of arr) {
+        if (!item) continue;
+        if (typeof item === "string") {
+          for (const line of toList(item)) out.push({ label: line, url: "" });
+        } else if (typeof item === "object") {
+          const url = String(item.url || item.link || item.credential_url || "").trim();
+          const label = [item.name || item.title, item.issuer || item.provider, item.date || item.year]
+            .filter((v) => v && String(v).trim())
+            .map((v) => String(v).trim())
+            .join(" — ");
+          if (label) out.push({ label, url });
+        }
+      }
+      return out;
     }
 
     function normalizeExperience(expVal) {
@@ -450,15 +556,13 @@
         if (!e) continue;
         if (typeof e === "string") {
           const lines = toList(e);
-          if (lines.length) out.push({ role: "", company: "", period: "", bullets: lines });
+          if (lines.length) out.push({ role: "Business Analyst", company: "", period: "", bullets: lines });
         } else if (typeof e === "object") {
-          const role = String(e.role || e.title || "").trim();
+          const role = String(e.role || e.title || "Business Analyst").trim();
           const company = String(e.company || e.organization || "").trim();
           const period = String(e.period || e.dates || e.duration || "").trim();
           const bullets = toList(e.bullets || e.highlights || e.responsibilities || []);
-          if (role || company || period || bullets.length) {
-            out.push({ role, company, period, bullets });
-          }
+          if (role || company || period || bullets.length) out.push({ role, company, period, bullets });
         }
       }
       return out;
@@ -477,9 +581,7 @@
           state.master_resume_json = saved.master_resume_json || DEFAULT_RESUME;
           state.standard_answers_json = saved.standard_answers_json || DEFAULT_ANSWERS;
         }
-      } catch (e) {
-        console.warn("Failed to read localStorage", e);
-      }
+      } catch (e) { console.warn("Failed to read localStorage", e); }
       $("inRepo").value = state.repo;
       $("inGhToken").value = state.gh_token;
       $("inGeminiKey").value = state.gemini_key;
@@ -667,7 +769,7 @@
     function formatExperienceToEditor(expList) {
       const blocks = [];
       for (const e of normalizeExperience(expList)) {
-        const hdr = [e.role, e.company, e.period].filter(Boolean).join(" | ");
+        const hdr = [e.role || "Business Analyst", e.company, e.period].filter(Boolean).join(" | ");
         const lines = [];
         if (hdr) lines.push(`[${hdr}]`);
         for (const b of toList(e.bullets)) lines.push(`- ${b}`);
@@ -686,13 +788,13 @@
         const hm = line.match(/^\[(.+)\]$/);
         if (hm) {
           const parts = hm[1].split("|").map((p) => p.trim());
-          cur = { role: parts[0] || "", company: parts[1] || "", period: parts[2] || "", bullets: [] };
+          cur = { role: parts[0] || "Business Analyst", company: parts[1] || "", period: parts[2] || "", bullets: [] };
           sections.push(cur);
         } else {
           const b = line.replace(/^[-•*]\s*/, "").trim();
           if (!b) continue;
           if (!cur) {
-            const first = normalizeExperience(fallbackMasterExp)[0] || { role: "", company: "", period: "" };
+            const first = normalizeExperience(fallbackMasterExp)[0] || { role: "Business Analyst", company: "", period: "" };
             cur = { role: first.role, company: first.company, period: first.period, bullets: [] };
             sections.push(cur);
           }
@@ -702,9 +804,17 @@
       return sections.length ? sections : normalizeExperience(fallbackMasterExp);
     }
 
+    function clearCoachPanels() {
+      state.coachOutput = null;
+      $("coachMatchCard").style.display = "none";
+      $("shortSummaryCard").style.display = "none";
+      $("edPortalSkills").value = "";
+      $("portalExcludeList").innerHTML = `<span class="muted">Run AI tailoring or paste JSON to see excluded JD skills and reasons.</span>`;
+    }
+
     function selectJob(key) {
       state.selectedKey = key;
-      state.tailoredExperience = null;
+      clearCoachPanels();
       renderJobList();
       const j = getSelectedJob();
       if (!j) return;
@@ -723,32 +833,123 @@
       $("dGaps").innerHTML = gaps.map((g) => `<span class="chip chip-gap">${escapeHtml(g)}</span>`).join("") || `<span class="muted">None</span>`;
 
       const r = state.master_resume_json || DEFAULT_RESUME;
+      $("edHeaderFocus").value = String(r.headline || DEFAULT_RESUME.headline);
       $("edSummary").value = typeof r.summary === "string" ? r.summary : toList(r.summary).join(" ");
       $("edBullets").value = formatExperienceToEditor(r.experience);
       $("edSkills").value = toList(r.skills, true).join(", ");
       $("edCover").value = "";
     }
 
+    // Exact 5-Step Resume Coach & ATS Rules (used in BOTH Direct API & $0 Copy-Prompt modes)
     function buildTailorPrompt(j) {
       const payload = j.notification_payload_json ? j.notification_payload_json : "";
       return [
-        "You are a strictly truthful career coach tailoring a resume and cover letter for a Business Analyst role.",
-        "STRICT TRUTHFULNESS RULES:",
-        "1. NEVER invent, assume, or claim any skill, tool, or certification absent from MASTER_RESUME (for example, do NOT claim Power BI, Tableau, CBAP, or CRP unless explicitly present).",
-        "2. Ground every experience bullet strictly in MASTER_RESUME facts while emphasizing relevance to MATCHED_SKILLS.",
-        "3. Return STRICT JSON ONLY matching this exact schema (no extra commentary):",
-        '{"summary": "<2-3 sentence tailored summary>", "experience": [{"role": "...", "company": "...", "period": "...", "bullets": ["...", "..."]}], "skills": ["skill1", "skill2"], "cover_letter": "<concise 3-paragraph cover letter>"}',
+        "You are an ATS Resume Coach. Follow EVERY rule below strictly without exception:",
+        "",
+        "RULE 1 — ONLY WHAT'S TRUE:",
+        "- Use ONLY documented work from MASTER_RESUME_JSON.",
+        "- Leave out all unheld skills/domains/certifications (such as Azure DevOps, Dynamics 365, Power BI, Tableau, payments, healthcare, CBAP, CRP, or any unheld cert) and list them as gaps.",
+        "- Add a JD keyword ONLY when documented work genuinely backs it up (e.g., 'process flow' and 'SDLC' qualify; 'use case' and 'impact analysis' do NOT unless explicitly present in MASTER_RESUME_JSON).",
+        "- If unsure whether a skill is backed by MASTER_RESUME_JSON, do NOT claim it — add it to `questions_to_confirm` instead.",
+        "",
+        "RULE 2 — NOTHING LOST (REORDER BULLETS ONLY):",
+        "- Keep EVERY achievement, metric, and number from MASTER_RESUME_JSON verbatim.",
+        "- Change ONLY: (a) `header_focus`, (b) `summary`, (c) `skills` ordering/phrasing where supported, and (d) the ORDER of bullets under each role so the most relevant bullets for this JD appear first.",
+        "",
+        "RULE 3 — DOMAIN SEPARATION & CORRECTED FACTS:",
+        "- Keep designation strictly 'Business Analyst'.",
+        "- Write ALL numbers as digits (e.g. 4, 3, 101, 77, 24, 99%, 3.6, 6).",
+        "- CRM experience is ONLY the WyzMindz work (a CRM product for automotive dealers covering 3 CRM modules: service, insurance, and pre-sales; monthly release testing with defects raised as tickets; NO team-size claim).",
+        "- Oracle work at Trigent (Oracle Fusion, Oracle Service Cloud, CPQ, FOM, OSM, AR) is separate enterprise application experience — do NOT merge it with WyzMindz or label Oracle work as CRM.",
+        "",
+        "RULE 4 — WEIGHTED MATCH SCORE & UNSCORED FLAGS:",
+        "- Score out of 100 using: Skills & Responsibilities (50%), Experience Level (30%), Education (10%), Keyword Evidence (10%).",
+        "- Return sub-scores, overall score, shortlisting chance estimate (e.g. 'Medium-High (65-75%)'), and `low_confidence: true` if the JD is short or missing details.",
+        "- Explicitly list hard requirements not met (e.g. required Master's degree or CBAP), location, work authorization, and application deadlines in `hard_requirement_flags`.",
+        "",
+        "RULE 5 — STRICT JSON OUTPUT ONLY (NO EXTRA PROSE):",
+        "Return a single valid JSON object matching this exact schema:",
+        JSON.stringify({
+          header_focus: "concise focus line shown next to Business Analyst",
+          summary: "tailored professional summary using digits and true facts only",
+          experience: [{ role: "Business Analyst", company: "...", period: "...", bullets: ["verbatim reordered bullets..."] }],
+          skills: ["supported skill 1", "supported skill 2"],
+          cover_letter: "1-page cover letter in simple plain human words (no corporate buzzwords), honestly naming any gap (missing tool, domain, or degree), using only true facts and real digits",
+          portal_skills: ["relevant skill actually used (no numbers)"],
+          portal_skills_exclude: [{ skill: "JD skill to leave out", reason: "why it must be excluded" }],
+          match_breakdown: {
+            overall_score: 0,
+            skills_responsibilities_50: 0,
+            experience_level_30: 0,
+            education_10: 0,
+            keyword_evidence_10: 0,
+            shortlisting_chance: "Low / Medium / High",
+            low_confidence: false,
+            hard_requirement_flags: ["hard requirement, location, work auth, or deadline flag"]
+          },
+          short_summary: "concise summary of what changed, key gaps, and what to check before applying",
+          questions_to_confirm: ["optional clarifying question if unsure about a skill"]
+        }),
         "",
         `JOB TITLE: ${j.title || j.requisition_id || j.canonical_key}`,
         `COMPANY: ${j.company_slug}`,
         `LOCATION: ${j.location || ""}`,
+        `POSTED DATE: ${j.posted_date || ""}`,
         `APPLY URL: ${j.apply_url || ""}`,
-        `AI SCORE: ${j.ai_score || ""}`,
+        `STAGE-B AI SCORE: ${j.ai_score || ""}`,
         `MATCHED_SKILLS: ${j.matched_skills_json || "[]"}`,
         `SKILL_GAPS (DO NOT CLAIM): ${j.skill_gaps_json || "[]"}`,
         payload ? `JOB_DETAILS: ${payload}` : "",
         `MASTER_RESUME_JSON: ${JSON.stringify(state.master_resume_json)}`
       ].filter(Boolean).join("\n");
+    }
+
+    function renderCoachPanels(out) {
+      state.coachOutput = out;
+      // 1. Match Breakdown
+      const mb = out.match_breakdown;
+      if (mb && typeof mb === "object") {
+        $("coachMatchCard").style.display = "block";
+        $("mbOverall").textContent = mb.overall_score !== undefined ? `${mb.overall_score}/100` : "—";
+        $("mbSkills").textContent = mb.skills_responsibilities_50 !== undefined ? `${mb.skills_responsibilities_50}/50` : "—";
+        $("mbExp").textContent = mb.experience_level_30 !== undefined ? `${mb.experience_level_30}/30` : "—";
+        $("mbEdu").textContent = mb.education_10 !== undefined ? `${mb.education_10}/10` : "—";
+        $("mbKw").textContent = mb.keyword_evidence_10 !== undefined ? `${mb.keyword_evidence_10}/10` : "—";
+        $("mbChance").textContent = mb.shortlisting_chance ? `Shortlist: ${mb.shortlisting_chance}` : "";
+        $("mbLowConf").className = mb.low_confidence ? "status-bar show warn" : "status-bar warn";
+        const flags = toList(mb.hard_requirement_flags);
+        if (flags.length) {
+          $("mbFlagsWrap").style.display = "block";
+          $("mbFlags").innerHTML = flags.map((f) => `<li>${escapeHtml(f)}</li>`).join("");
+        } else {
+          $("mbFlagsWrap").style.display = "none";
+        }
+      }
+      // 2. Portal Skills (one per line, stripped of numbering) & Exclusions
+      if (out.portal_skills !== undefined) {
+        const ps = toList(out.portal_skills).map((s) => s.replace(/^\d+[\.)]\s*/, "").trim()).filter(Boolean);
+        $("edPortalSkills").value = ps.join("\n");
+      }
+      if (out.portal_skills_exclude !== undefined) {
+        const ex = Array.isArray(out.portal_skills_exclude) ? out.portal_skills_exclude : [out.portal_skills_exclude];
+        const items = ex.filter(Boolean).map((x) => {
+          if (typeof x === "string") return `<li>${escapeHtml(x)}</li>`;
+          return `<li><strong>${escapeHtml(x.skill || "")}:</strong> ${escapeHtml(x.reason || "")}</li>`;
+        });
+        $("portalExcludeList").innerHTML = items.length ? `<ul class="clean" style="margin:0;">${items.join("")}</ul>` : `<span class="muted">None flagged.</span>`;
+      }
+      // 3. Short Summary & Questions to Confirm
+      const qs = toList(out.questions_to_confirm);
+      if (out.short_summary || qs.length) {
+        $("shortSummaryCard").style.display = "block";
+        $("shortSummaryText").textContent = typeof out.short_summary === "string" ? out.short_summary : toList(out.short_summary).join("\n");
+        if (qs.length) {
+          $("questionsWrap").style.display = "block";
+          $("questionsList").innerHTML = qs.map((q) => `<li>${escapeHtml(q)}</li>`).join("");
+        } else {
+          $("questionsWrap").style.display = "none";
+        }
+      }
     }
 
     function applyTailoredJson(rawText) {
@@ -758,12 +959,14 @@
       const lastBrace = text.lastIndexOf("}");
       if (firstBrace >= 0 && lastBrace > firstBrace) text = text.slice(firstBrace, lastBrace + 1);
       const out = JSON.parse(text);
+      if (out.header_focus !== undefined && String(out.header_focus).trim()) {
+        $("edHeaderFocus").value = String(out.header_focus).trim();
+      }
       if (out.summary !== undefined) {
         $("edSummary").value = typeof out.summary === "string" ? out.summary : toList(out.summary).join(" ");
       }
       if (out.experience) {
-        state.tailoredExperience = normalizeExperience(out.experience);
-        $("edBullets").value = formatExperienceToEditor(state.tailoredExperience);
+        $("edBullets").value = formatExperienceToEditor(out.experience);
       } else if (out.bullets) {
         $("edBullets").value = toList(out.bullets).map((b) => `- ${b}`).join("\n");
       }
@@ -773,6 +976,7 @@
       if (out.cover_letter !== undefined) {
         $("edCover").value = typeof out.cover_letter === "string" ? out.cover_letter : toList(out.cover_letter).join("\n\n");
       }
+      renderCoachPanels(out);
     }
 
     async function callGemini(prompt) {
@@ -794,7 +998,7 @@
           clearTimeout(timer);
           if (resp.status === 503 || resp.status === 429 || resp.status === 404) {
             lastErr = `${model} HTTP ${resp.status}`;
-            continue; // instant failover, no browser pause
+            continue;
           }
           if (!resp.ok) throw new Error(`${model} HTTP ${resp.status}`);
           const data = await resp.json();
@@ -815,12 +1019,11 @@
 
     async function openPasteFallback(prompt, bannerText) {
       let copied = false;
-      try {
-        await navigator.clipboard.writeText(prompt);
-        copied = true;
-      } catch {}
+      try { await navigator.clipboard.writeText(prompt); copied = true; } catch {}
       const banner = $("pasteBanner");
-      banner.textContent = bannerText + (copied ? " Prompt copied to clipboard — paste it into ChatGPT or Claude, then paste the JSON reply below." : " Click 'Copy Prompt for ChatGPT / Claude' if clipboard access was blocked.");
+      banner.textContent = bannerText + (copied
+        ? " Prompt copied to clipboard — paste it into ChatGPT or Claude, then paste the JSON reply below."
+        : " Click 'Copy Prompt for ChatGPT / Claude' if clipboard access was blocked.");
       banner.className = "status-bar show ok";
       $("inPasteJson").value = "";
       $("pasteModal").classList.add("open");
@@ -834,7 +1037,7 @@
           model: OPENAI_MODEL,
           response_format: { type: "json_object" },
           messages: [
-            { role: "system", content: "Return strict JSON only. Never fabricate unheld skills or certifications." },
+            { role: "system", content: "You are a strictly truthful ATS Resume Coach. Return strict JSON only." },
             { role: "user", content: prompt }
           ]
         })
@@ -855,7 +1058,7 @@
         },
         body: JSON.stringify({
           model: ANTHROPIC_MODEL,
-          max_tokens: 2048,
+          max_tokens: 3000,
           messages: [{ role: "user", content: prompt }]
         })
       });
@@ -892,12 +1095,10 @@
           usedLabel = res.model;
         }
         applyTailoredJson(raw);
-        showStatus(`Tailoring complete (${usedLabel}). Review, Preview PDF, or Download.`, "ok");
+        showStatus(`Tailoring complete (${usedLabel}). Review Match Breakdown, Portal Skills, and Preview PDF.`, "ok");
       } catch (e) {
         showStatus(`AI tailoring failed (${provider}): ${e.message}`, "err");
-        if (e && e.allGeminiFailed) {
-          await openPasteFallback(prompt, `${e.message}.`);
-        }
+        if (e && e.allGeminiFailed) await openPasteFallback(prompt, `${e.message}.`);
       } finally {
         $("btnTailor").disabled = false;
       }
@@ -912,6 +1113,14 @@
       return safeFileSegment(name);
     }
 
+    function resumeFilename(j) {
+      return `${candidatePrefix()}_BA_${safeFileSegment(j.company_slug)}.pdf`;
+    }
+
+    function coverFilename(j) {
+      return `${candidatePrefix()}_BA_${safeFileSegment(j.company_slug)}_Cover_Letter.docx`;
+    }
+
     function downloadBlob(blob, filename) {
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
@@ -921,7 +1130,13 @@
       setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
     }
 
-    // Build ATS-standard vector PDF (mm units, 14mm margins, auto page breaks at y > 272)
+    function normalizeUrl(u) {
+      const s = String(u || "").trim();
+      if (!s) return "";
+      return /^https?:\/\//i.test(s) ? s : `https://${s}`;
+    }
+
+    // 2-Page ATS-Friendly Single-Column Vector PDF with clickable hyperlinks (mm units, 14mm margins)
     function buildResumePdfDoc() {
       const { jsPDF } = window.jspdf;
       const doc = new jsPDF({ unit: "mm", format: "a4" });
@@ -932,7 +1147,7 @@
       let y = 16;
 
       const ensureSpace = (needed = 6) => {
-        if (y + needed > 272) {
+        if (y + needed > 276) {
           doc.addPage();
           y = 16;
         }
@@ -957,7 +1172,7 @@
       };
 
       const addSection = (title) => {
-        ensureSpace(11);
+        ensureSpace(12);
         y += 3.5;
         doc.setFont("helvetica", "bold");
         doc.setFontSize(10.5);
@@ -967,29 +1182,63 @@
         doc.setDrawColor(160, 174, 192);
         doc.setLineWidth(0.3);
         doc.line(margin, y, pageW - margin, y);
-        y += 4.5;
+        y += 4.6;
       };
 
       // Top Header
       addWrapped(r.full_name || "Candidate Name", { size: 16, bold: true, lineH: 6.5, color: 10 });
-      const subline = [r.headline, r.location].filter((v) => v && String(v).trim()).join("  |  ");
-      if (subline) addWrapped(subline, { size: 10, bold: false, lineH: 4.8, color: 60 });
-      const contact = [r.email, r.phone, r.linkedin, r.portfolio].filter((v) => v && String(v).trim()).join("  |  ");
-      if (contact) addWrapped(contact, { size: 9, bold: false, lineH: 4.5, color: 75 });
+      const focusLine = $("edHeaderFocus").value.trim() || r.headline || "";
+      const designation = "Business Analyst";
+      const headlineStr = focusLine ? `${designation} | ${focusLine}` : designation;
+      addWrapped(headlineStr, { size: 10, bold: false, lineH: 4.8, color: 45 });
 
-      // Professional Summary
+      // Single-line contact bar with clickable links for LinkedIn & Portfolio
+      const contactItems = [];
+      if (r.location && String(r.location).trim()) contactItems.push({ text: String(r.location).trim(), url: "" });
+      if (r.email && String(r.email).trim()) contactItems.push({ text: String(r.email).trim(), url: `mailto:${String(r.email).trim()}` });
+      if (r.phone && String(r.phone).trim()) contactItems.push({ text: String(r.phone).trim(), url: "" });
+      if (r.linkedin && String(r.linkedin).trim()) contactItems.push({ text: "LinkedIn", url: normalizeUrl(r.linkedin) });
+      if (r.portfolio && String(r.portfolio).trim()) contactItems.push({ text: "Portfolio", url: normalizeUrl(r.portfolio) });
+
+      if (contactItems.length) {
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(9);
+        let cx = margin;
+        const sep = "  |  ";
+        for (let i = 0; i < contactItems.length; i++) {
+          const item = contactItems[i];
+          const w = doc.getTextWidth(item.text);
+          if (cx + w > pageW - margin) { y += 4.4; cx = margin; }
+          if (item.url) {
+            doc.setTextColor(2, 132, 199);
+            doc.textWithLink(item.text, cx, y, { url: item.url });
+          } else {
+            doc.setTextColor(70);
+            doc.text(item.text, cx, y);
+          }
+          cx += w;
+          if (i < contactItems.length - 1) {
+            doc.setTextColor(120);
+            doc.text(sep, cx, y);
+            cx += doc.getTextWidth(sep);
+          }
+        }
+        y += 5.2;
+      }
+
+      // PROFESSIONAL SUMMARY
       const summaryTxt = $("edSummary").value.trim();
       if (summaryTxt) {
         addSection("Professional Summary");
         addWrapped(summaryTxt, { size: 9.8, lineH: 4.6 });
       }
 
-      // Experience
+      // EXPERIENCE
       const expList = parseEditorExperience($("edBullets").value, r.experience);
       if (expList.length) {
         addSection("Experience");
         for (const exp of expList) {
-          const left = [exp.role, exp.company].filter(Boolean).join(" — ");
+          const left = [exp.role || "Business Analyst", exp.company].filter(Boolean).join(" — ");
           const right = exp.period || "";
           if (left || right) {
             ensureSpace(6);
@@ -1014,28 +1263,47 @@
               doc.setTextColor(25);
               if (idx === 0) doc.text("•", margin + 1.5, y);
               doc.text(wrapped[idx], margin + 5, y);
-              y += 4.4;
+              y += 4.45;
             }
           }
-          y += 1.5;
+          y += 1.8;
         }
       }
 
-      // Core Skills
+      // CORE SKILLS
       const skills = toList($("edSkills").value, true);
       if (skills.length) {
         addSection("Core Skills");
         addWrapped(skills.join("  •  "), { size: 9.6, lineH: 4.6 });
       }
 
-      // Certifications (safe string/array normalization)
-      const certs = toList(r.certifications);
+      // CERTIFICATIONS (with live clickable link if `url` is present)
+      const certs = normalizeCertObjects(r.certifications);
       if (certs.length) {
         addSection("Certifications");
-        for (const c of certs) addWrapped(`•  ${c}`, { size: 9.6, indent: 1.5, lineH: 4.5 });
+        for (const c of certs) {
+          const wrapped = doc.splitTextToSize(c.label, maxW - 5);
+          for (let idx = 0; idx < wrapped.length; idx++) {
+            ensureSpace(4.6);
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(9.6);
+            if (idx === 0) {
+              doc.setTextColor(25);
+              doc.text("•", margin + 1.5, y);
+            }
+            if (c.url) {
+              doc.setTextColor(2, 132, 199);
+              doc.textWithLink(wrapped[idx], margin + 5, y, { url: normalizeUrl(c.url) });
+            } else {
+              doc.setTextColor(25);
+              doc.text(wrapped[idx], margin + 5, y);
+            }
+            y += 4.5;
+          }
+        }
       }
 
-      // Education (safe string/array normalization)
+      // EDUCATION
       const edu = toList(r.education);
       if (edu.length) {
         addSection("Education");
@@ -1049,9 +1317,9 @@
       const j = getSelectedJob();
       if (!j) return;
       const doc = buildResumePdfDoc();
-      const filename = `${candidatePrefix()}_${safeFileSegment(j.company_slug)}_Resume.pdf`;
-      doc.save(filename);
-      showStatus(`Downloaded selectable-text PDF: ${filename}`, "ok");
+      const fn = resumeFilename(j);
+      doc.save(fn);
+      showStatus(`Downloaded ATS vector PDF: ${fn}`, "ok");
     }
 
     function previewResumePdf() {
@@ -1064,37 +1332,52 @@
       $("pdfModal").classList.add("open");
     }
 
+    // 1-Page Simple Plain Cover Letter (.docx)
     async function downloadCoverDocx() {
       const j = getSelectedJob();
       if (!j) return;
       const { Document, Packer, Paragraph, TextRun } = window.docx;
       const r = state.master_resume_json || DEFAULT_RESUME;
       const paras = [];
-      if (r.full_name) paras.push(new Paragraph({ children: [new TextRun({ text: String(r.full_name), bold: true, size: 28 })] }));
-      const contact = [r.location, r.phone, r.email, r.linkedin].filter(Boolean).join(" | ");
-      if (contact) paras.push(new Paragraph({ children: [new TextRun({ text: contact, size: 20, color: "555555" })], spacing: { after: 240 } }));
-      paras.push(new Paragraph({ children: [new TextRun({ text: `Re: ${j.title || j.canonical_key} (${j.company_slug})`, bold: true, size: 22 })], spacing: { after: 200 } }));
+      if (r.full_name) {
+        paras.push(new Paragraph({ children: [new TextRun({ text: String(r.full_name), bold: true, size: 26, font: "Calibri" })], spacing: { after: 60 } }));
+      }
+      const contact = [r.location, r.phone, r.email, r.linkedin].filter((v) => v && String(v).trim()).join(" | ");
+      if (contact) {
+        paras.push(new Paragraph({ children: [new TextRun({ text: contact, size: 19, color: "555555", font: "Calibri" })], spacing: { after: 200 } }));
+      }
+      paras.push(new Paragraph({
+        children: [new TextRun({ text: `Re: ${j.title || j.canonical_key} (${j.company_slug})`, bold: true, size: 21, font: "Calibri" })],
+        spacing: { after: 180 }
+      }));
 
       const body = $("edCover").value.trim() || `Application for ${j.title || j.canonical_key} at ${j.company_slug}.`;
       for (const block of body.split(/\n\s*\n/)) {
-        paras.push(new Paragraph({ children: [new TextRun({ text: block.trim(), size: 22 })], spacing: { after: 180 } }));
+        paras.push(new Paragraph({
+          children: [new TextRun({ text: block.trim(), size: 21, font: "Calibri" })],
+          spacing: { after: 150, line: 260 }
+        }));
       }
-      const doc = new Document({ sections: [{ properties: {}, children: paras }] });
+      const doc = new Document({
+        sections: [{
+          properties: { page: { margin: { top: 900, right: 900, bottom: 900, left: 900 } } },
+          children: paras
+        }]
+      });
       const blob = await Packer.toBlob(doc);
-      const filename = `${candidatePrefix()}_${safeFileSegment(j.company_slug)}_Cover_Letter.docx`;
-      downloadBlob(blob, filename);
-      showStatus(`Downloaded Word document: ${filename}`, "ok");
+      const fn = coverFilename(j);
+      downloadBlob(blob, fn);
+      showStatus(`Downloaded 1-page Word cover letter: ${fn}`, "ok");
     }
 
     function downloadAutofillPacket() {
       const j = getSelectedJob();
       if (!j) return;
       const emp = state.employers[j.company_slug] || {};
-      const co = safeFileSegment(j.company_slug);
       const req = safeFileSegment(j.requisition_id || j.event_id);
       const exp = parseEditorExperience($("edBullets").value, state.master_resume_json.experience);
       const packet = {
-        schema_version: "1.0",
+        schema_version: "1.1",
         generated_at: new Date().toISOString(),
         canonical_key: j.canonical_key,
         company_slug: j.company_slug,
@@ -1104,14 +1387,18 @@
         ats_platform: emp.ats_platform || "unknown",
         ai_score: j.ai_score,
         filenames: {
-          resume_pdf: `${candidatePrefix()}_${co}_Resume.pdf`,
-          cover_letter_docx: `${candidatePrefix()}_${co}_Cover_Letter.docx`
+          resume_pdf: resumeFilename(j),
+          cover_letter_docx: coverFilename(j)
         },
+        header_focus: $("edHeaderFocus").value.trim(),
         tailored_summary: $("edSummary").value.trim(),
         tailored_experience: exp,
         tailored_bullets: exp.flatMap((e) => toList(e.bullets)),
         skills: toList($("edSkills").value, true),
+        portal_skills: toList($("edPortalSkills").value),
         cover_letter: $("edCover").value.trim(),
+        match_breakdown: (state.coachOutput && state.coachOutput.match_breakdown) || null,
+        short_summary: (state.coachOutput && state.coachOutput.short_summary) || "",
         standard_answers: state.standard_answers_json
       };
       const filename = `${j.company_slug}_${req}_packet.json`;
@@ -1209,11 +1496,22 @@
       const prompt = buildTailorPrompt(j);
       try {
         await navigator.clipboard.writeText(prompt);
-        showStatus("Copied prompt! Paste it into ChatGPT or Claude, then click 'Paste AI JSON Reply'.", "ok");
+        showStatus("Copied full 5-step ATS Coach prompt! Paste it into ChatGPT or Claude, then click 'Paste AI JSON Reply'.", "ok");
       } catch {
         $("inPasteJson").value = prompt;
         $("pasteModal").classList.add("open");
         showStatus("Clipboard blocked — copy the prompt manually from the box.", "ok");
+      }
+    };
+
+    $("btnCopyPortalSkills").onclick = async () => {
+      const txt = $("edPortalSkills").value.trim();
+      if (!txt) return;
+      try {
+        await navigator.clipboard.writeText(txt);
+        showStatus("Copied Portal Skills (one per line, no numbers).", "ok");
+      } catch {
+        showStatus("Clipboard blocked — select and copy directly from the Portal Skills box.", "err");
       }
     };
 
@@ -1228,7 +1526,7 @@
       try {
         applyTailoredJson($("inPasteJson").value);
         $("pasteModal").classList.remove("open");
-        showStatus("Applied ChatGPT / Claude JSON to the editor. Review, Preview PDF, or Download.", "ok");
+        showStatus("Applied ChatGPT / Claude JSON to the editor. Review Match Breakdown, Portal Skills, and Preview PDF.", "ok");
       } catch (e) {
         showStatus("Could not parse pasted JSON: " + e.message, "err");
       }
