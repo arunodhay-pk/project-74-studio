@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project 74 — Prep Studio</title>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #273549;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      background: rgba(15, 23, 42, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .hdr-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    button, .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 8px 13px;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+    }
+    button:hover, .btn:hover { background: #334155; border-color: #475569; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: var(--accent-dark); border-color: var(--accent); color: #fff; }
+    .btn-primary:hover { background: #0369a1; }
+    .btn-green { background: #15803d; border-color: var(--green); color: #fff; }
+    .btn-green:hover { background: #166534; }
+    .btn-amber { background: #92400e; border-color: var(--amber); color: #fff; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 16px;
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+    @media (max-width: 880px) {
+      .layout { grid-template-columns: 1fr; padding: 12px; }
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+    .card h2 { margin: 0 0 10px; font-size: 0.98rem; }
+    .muted { color: var(--muted); font-size: 0.84rem; }
+    .status-bar {
+      padding: 10px 14px;
+      margin: 0 16px 0;
+      max-width: 1328px;
+      margin-left: auto;
+      margin-right: auto;
+      margin-top: 12px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 0.85rem;
+      display: none;
+    }
+    .status-bar.show { display: block; }
+    .status-bar.ok { border-color: var(--green); color: #bbf7d0; }
+    .status-bar.err { border-color: var(--red); color: #fecaca; }
+
+    .job-list { display: flex; flex-direction: column; gap: 10px; max-height: 76vh; overflow-y: auto; }
+    .job-item {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      border-radius: 10px;
+      padding: 11px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .job-item:hover { border-color: var(--accent); }
+    .job-item.active { border-color: var(--accent); background: #132238; }
+    .job-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+    .badge-score { background: rgba(56, 189, 248, 0.18); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.4); }
+    .badge-applied { background: rgba(34, 197, 94, 0.18); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.4); }
+    .badge-open { background: rgba(245, 158, 11, 0.16); color: #fde68a; border: 1px solid rgba(245, 158, 11, 0.35); }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .chip { font-size: 0.75rem; padding: 2px 8px; border-radius: 6px; background: var(--surface-2); color: var(--text); }
+    .chip-gap { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
+    .chip-match { background: rgba(34, 197, 94, 0.14); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.3); }
+
+    label { display: block; font-size: 0.82rem; font-weight: 600; color: var(--muted); margin: 12px 0 4px; }
+    input[type="text"], input[type="password"], textarea {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 10px;
+      font-family: inherit;
+      font-size: 0.88rem;
+    }
+    textarea { min-height: 92px; resize: vertical; }
+    textarea.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.8rem; min-height: 150px; }
+    .actions-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+    /* Drawer */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.72);
+      z-index: 40;
+      display: none;
+      justify-content: flex-end;
+    }
+    .drawer-backdrop.open { display: flex; }
+    .drawer {
+      width: min(520px, 100vw);
+      height: 100vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      padding: 18px;
+    }
+    .drawer-hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .divider { border: 0; border-top: 1px solid var(--border); margin: 14px 0; }
+    .filter-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Project 74 — Prep Studio</h1>
+    <div class="hdr-actions">
+      <button id="btnSync" class="btn-primary">Sync Shortlist</button>
+      <button id="btnOpenSetup">Setup &amp; Backup</button>
+    </div>
+  </header>
+
+  <div id="statusBar" class="status-bar"></div>
+
+  <main class="layout">
+    <!-- Left: Shortlist -->
+    <section class="card">
+      <div class="filter-row">
+        <h2 style="margin:0;">75+ Shortlist (<span id="jobCount">0</span>)</h2>
+        <label style="margin:0; display:flex; align-items:center; gap:5px; cursor:pointer;">
+          <input type="checkbox" id="chkShowApplied" checked /> Show applied
+        </label>
+      </div>
+      <div id="jobList" class="job-list">
+        <p class="muted">Click <strong>Setup &amp; Backup</strong> to save your local GitHub PAT, Gemini key, and master resume, then click <strong>Sync Shortlist</strong>.</p>
+      </div>
+    </section>
+
+    <!-- Right: Workspace -->
+    <section class="card" id="workspace">
+      <div id="emptyState">
+        <h2>Select a Shortlisted Role</h2>
+        <p class="muted">All tokens, API keys, and resume details stay strictly inside your browser's <code>localStorage</code>. Nothing personal is ever stored in Git.</p>
+      </div>
+
+      <div id="jobDetail" style="display:none;">
+        <div class="job-top" style="flex-wrap:wrap;">
+          <div>
+            <h2 id="dTitle" style="margin:0;"></h2>
+            <div id="dMeta" class="muted"></div>
+          </div>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <span id="dScore" class="badge badge-score"></span>
+            <span id="dStatus" class="badge badge-open"></span>
+          </div>
+        </div>
+
+        <div style="margin-top:10px;">
+          <div class="muted"><strong>Matched Skills:</strong></div>
+          <div id="dMatched" class="chips"></div>
+          <div class="muted" style="margin-top:8px;"><strong>Skill Gaps (do not fabricate):</strong></div>
+          <div id="dGaps" class="chips"></div>
+        </div>
+
+        <div class="actions-row">
+          <a id="dApplyLink" class="btn" href="#" target="_blank" rel="noopener noreferrer">Open Job Posting</a>
+          <button id="btnTailor" class="btn-primary">Tailor with Gemini</button>
+          <button id="btnMarkApplied" class="btn-green">Mark as Applied</button>
+        </div>
+
+        <hr class="divider" />
+
+        <label for="edSummary">Tailored Summary</label>
+        <textarea id="edSummary" placeholder="Click 'Tailor with Gemini' or edit directly..."></textarea>
+
+        <label for="edBullets">Tailored Experience Bullets (one per line)</label>
+        <textarea id="edBullets" style="min-height:140px;" placeholder="- Verbatim grounded achievement bullet..."></textarea>
+
+        <label for="edSkills">Skills (comma-separated)</label>
+        <textarea id="edSkills" style="min-height:64px;" placeholder="Oracle Fusion, OSVC, BRDs, FRDs, UAT, SQL, Power Query..."></textarea>
+
+        <label for="edCover">Tailored Cover Letter</label>
+        <textarea id="edCover" style="min-height:170px;" placeholder="Tailored cover letter ready for .docx export or copy-paste..."></textarea>
+
+        <div class="actions-row">
+          <button id="btnPdf" class="btn-primary">Download Resume (.pdf)</button>
+          <button id="btnDocx" class="btn-primary">Download Cover Letter (.docx)</button>
+          <button id="btnPacket" class="btn-amber">Download Autofill Packet (.json)</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Setup & Cross-Device Backup Drawer -->
+  <div id="drawerBackdrop" class="drawer-backdrop">
+    <aside class="drawer">
+      <div class="drawer-hdr">
+        <h2 style="margin:0;">Local Setup &amp; Cross-Device Backup</h2>
+        <button id="btnCloseSetup">Close</button>
+      </div>
+      <p class="muted">Saved strictly in browser <code>localStorage</code> on this device. Use Export/Import to sync between Android phone and Windows laptop.</p>
+
+      <label for="inRepo">GitHub Repository (owner/name)</label>
+      <input id="inRepo" type="text" placeholder="arunodhay-pk/project-74-job-agent" />
+
+      <label for="inGhToken">GitHub PAT (Contents: Read &amp; Write on state branch)</label>
+      <input id="inGhToken" type="password" placeholder="github_pat_..." />
+
+      <label for="inGeminiKey">Google AI Studio Gemini API Key</label>
+      <input id="inGeminiKey" type="password" placeholder="AIza..." />
+
+      <label for="inResumeJson">Master Resume JSON (local only — blank placeholders by default)</label>
+      <textarea id="inResumeJson" class="mono"></textarea>
+
+      <label for="inAnswersJson">Standard Screening Answers JSON</label>
+      <textarea id="inAnswersJson" class="mono" style="min-height:120px;"></textarea>
+
+      <div class="actions-row">
+        <button id="btnSaveSetup" class="btn-green">Save Locally</button>
+        <button id="btnExportSetup">Export Setup JSON</button>
+        <button id="btnImportSetup">Import Setup JSON</button>
+        <input id="fileImport" type="file" accept=".json,application/json" style="display:none;" />
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const LS_KEY = "project74_mobile_studio_v1";
+    const GEMINI_PRIMARY = "gemini-3.8-flash";
+    const GEMINI_FALLBACK = "gemini-3.5-flash-lite";
+
+    const DEFAULT_RESUME = {
+      full_name: "",
+      headline: "Business Analyst",
+      email: "",
+      phone: "",
+      location: "Bengaluru, India",
+      linkedin: "",
+      summary: "",
+      experience: [
+        {
+          role: "",
+          company: "",
+          dates: "",
+          bullets: []
+        }
+      ],
+      skills: [],
+      certifications: [],
+      education: []
+    };
+
+    const DEFAULT_ANSWERS = {
+      current_city: "Bengaluru",
+      notice_period: "Immediate Joiner",
+      total_experience_years: "3.86",
+      work_authorization: "Authorized to work in India without sponsorship",
+      relocation_willing: "South India / Remote",
+      expected_ctc: ""
+    };
+
+    let state = {
+      repo: "arunodhay-pk/project-74-job-agent",
+      gh_token: "",
+      gemini_key: "",
+      master_resume_json: DEFAULT_RESUME,
+      standard_answers_json: DEFAULT_ANSWERS,
+      jobs: [],
+      employers: {},
+      selectedKey: null,
+      rawSql: "",
+      sqlSha: ""
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function showStatus(msg, kind = "ok") {
+      const el = $("statusBar");
+      el.textContent = msg;
+      el.className = "status-bar show " + kind;
+    }
+
+    function loadLocalConfig() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(LS_KEY) || "null");
+        if (saved && typeof saved === "object") {
+          state.repo = saved.repo || state.repo;
+          state.gh_token = saved.gh_token || "";
+          state.gemini_key = saved.gemini_key || "";
+          state.master_resume_json = saved.master_resume_json || DEFAULT_RESUME;
+          state.standard_answers_json = saved.standard_answers_json || DEFAULT_ANSWERS;
+        }
+      } catch (e) {
+        console.warn("Failed to read localStorage", e);
+      }
+      $("inRepo").value = state.repo;
+      $("inGhToken").value = state.gh_token;
+      $("inGeminiKey").value = state.gemini_key;
+      $("inResumeJson").value = JSON.stringify(state.master_resume_json, null, 2);
+      $("inAnswersJson").value = JSON.stringify(state.standard_answers_json, null, 2);
+    }
+
+    function saveLocalConfig() {
+      let resumeObj, answersObj;
+      try {
+        resumeObj = JSON.parse($("inResumeJson").value);
+        answersObj = JSON.parse($("inAnswersJson").value);
+      } catch (e) {
+        showStatus("Invalid JSON in Master Resume or Standard Answers: " + e.message, "err");
+        return false;
+      }
+      state.repo = ($("inRepo").value || "arunodhay-pk/project-74-job-agent").trim();
+      state.gh_token = $("inGhToken").value.trim();
+      state.gemini_key = $("inGeminiKey").value.trim();
+      state.master_resume_json = resumeObj;
+      state.standard_answers_json = answersObj;
+      localStorage.setItem(LS_KEY, JSON.stringify({
+        repo: state.repo,
+        gh_token: state.gh_token,
+        gemini_key: state.gemini_key,
+        master_resume_json: state.master_resume_json,
+        standard_answers_json: state.standard_answers_json
+      }));
+      showStatus("Settings saved locally in browser localStorage.", "ok");
+      return true;
+    }
+
+    // UTF-8 safe base64 helpers for GitHub Contents API
+    function b64ToUtf8(b64) {
+      const bin = atob(b64.replace(/\n/g, ""));
+      const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+      return new TextDecoder("utf-8").decode(bytes);
+    }
+
+    function utf8ToB64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = "";
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin);
+    }
+
+    // Parse deterministic SQLite INSERT statements from project74.sql
+    function parseSqlValues(valStr) {
+      const vals = [];
+      let i = 0;
+      const n = valStr.length;
+      while (i < n) {
+        while (i < n && (valStr[i] === " " || valStr[i] === "\t")) i++;
+        if (i >= n) break;
+        if (valStr[i] === "'") {
+          i++;
+          let s = "";
+          while (i < n) {
+            if (valStr[i] === "'" && valStr[i + 1] === "'") {
+              s += "'";
+              i += 2;
+            } else if (valStr[i] === "'") {
+              i++;
+              break;
+            } else {
+              s += valStr[i++];
+            }
+          }
+          vals.push(s);
+          while (i < n && valStr[i] !== ",") i++;
+          if (valStr[i] === ",") i++;
+        } else {
+          let start = i;
+          while (i < n && valStr[i] !== ",") i++;
+          const tok = valStr.slice(start, i).trim();
+          if (tok.toUpperCase() === "NULL") vals.push(null);
+          else if (!isNaN(Number(tok)) && tok !== "") vals.push(Number(tok));
+          else vals.push(tok);
+          if (valStr[i] === ",") i++;
+        }
+      }
+      return vals;
+    }
+
+    function parseProject74Sql(sqlText) {
+      const jobs = [];
+      const employers = {};
+      const lines = sqlText.split(/\r?\n/);
+      const re = /^INSERT INTO (\w+) \(([^)]+)\) VALUES \((.*)\);$/;
+      for (const line of lines) {
+        const m = line.match(re);
+        if (!m) continue;
+        const table = m[1];
+        const cols = m[2].split(",").map((c) => c.trim());
+        const vals = parseSqlValues(m[3]);
+        const obj = {};
+        cols.forEach((c, idx) => { obj[c] = idx < vals.length ? vals[idx] : null; });
+        if (table === "jobs") jobs.push(obj);
+        else if (table === "employers") employers[obj.company_slug] = obj;
+      }
+      return { jobs, employers };
+    }
+
+    function safeJsonArray(str) {
+      try {
+        const a = JSON.parse(str || "[]");
+        return Array.isArray(a) ? a : [];
+      } catch { return []; }
+    }
+
+    async function syncShortlist() {
+      if (!state.gh_token) {
+        showStatus("Please add your GitHub PAT in Setup & Backup first.", "err");
+        $("drawerBackdrop").classList.add("open");
+        return;
+      }
+      showStatus("Fetching project74.sql from origin/state...", "ok");
+      try {
+        const url = `https://api.github.com/repos/${state.repo}/contents/project74.sql?ref=state`;
+        const resp = await fetch(url, {
+          headers: {
+            "Authorization": `Bearer ${state.gh_token}`,
+            "Accept": "application/vnd.github+json"
+          }
+        });
+        if (!resp.ok) throw new Error(`GitHub HTTP ${resp.status}`);
+        const data = await resp.json();
+        state.sqlSha = data.sha;
+        state.rawSql = b64ToUtf8(data.content);
+        const parsed = parseProject74Sql(state.rawSql);
+        state.employers = parsed.employers;
+        state.jobs = parsed.jobs
+          .filter((j) => (j.ai_score !== null && Number(j.ai_score) >= 75) || j.alert_status === "shortlisted")
+          .sort((a, b) => (Number(b.ai_score || 0) - Number(a.ai_score || 0)) || String(b.first_seen || "").localeCompare(String(a.first_seen || "")));
+        renderJobList();
+        const urlKey = new URLSearchParams(window.location.search).get("key");
+        if (urlKey && state.jobs.some((j) => j.canonical_key === urlKey)) {
+          selectJob(urlKey);
+        } else if (state.jobs.length > 0 && !state.selectedKey) {
+          selectJob(state.jobs[0].canonical_key);
+        } else if (state.selectedKey) {
+          selectJob(state.selectedKey);
+        }
+        showStatus(`Synced ${state.jobs.length} shortlisted (75+) role(s) from origin/state.`, "ok");
+      } catch (e) {
+        showStatus("Sync failed: " + e.message, "err");
+      }
+    }
+
+    function renderJobList() {
+      const showApplied = $("chkShowApplied").checked;
+      const visible = state.jobs.filter((j) => showApplied || j.status !== "applied");
+      $("jobCount").textContent = String(visible.length);
+      const list = $("jobList");
+      list.innerHTML = "";
+      if (!visible.length) {
+        list.innerHTML = `<p class="muted">No 75+ shortlisted roles match the current filter.</p>`;
+        return;
+      }
+      for (const j of visible) {
+        const div = document.createElement("div");
+        div.className = "job-item" + (j.canonical_key === state.selectedKey ? " active" : "");
+        const stBadge = j.status === "applied"
+          ? `<span class="badge badge-applied">applied</span>`
+          : `<span class="badge badge-open">${j.status || "open"}</span>`;
+        div.innerHTML = `
+          <div class="job-top">
+            <strong>${escapeHtml(j.title || j.requisition_id || j.canonical_key)}</strong>
+            <span class="badge badge-score">${Number(j.ai_score || 0).toFixed(0)}/100</span>
+          </div>
+          <div class="muted" style="margin-top:4px;">
+            ${escapeHtml(j.company_slug)} · ${escapeHtml(j.location || "—")} · ${escapeHtml(j.posted_date || "—")}
+          </div>
+          <div style="margin-top:6px;">${stBadge}</div>
+        `;
+        div.onclick = () => selectJob(j.canonical_key);
+        list.appendChild(div);
+      }
+    }
+
+    function escapeHtml(s) {
+      return String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function getSelectedJob() {
+      return state.jobs.find((j) => j.canonical_key === state.selectedKey) || null;
+    }
+
+    function selectJob(key) {
+      state.selectedKey = key;
+      renderJobList();
+      const j = getSelectedJob();
+      if (!j) return;
+      $("emptyState").style.display = "none";
+      $("jobDetail").style.display = "block";
+      $("dTitle").textContent = j.title || j.requisition_id || j.canonical_key;
+      $("dMeta").textContent = `${j.company_slug} · Req ${j.requisition_id || "n/a"} · ${j.location || "—"} · Posted ${j.posted_date || "—"}`;
+      $("dScore").textContent = `${Number(j.ai_score || 0).toFixed(0)}/100`;
+      $("dStatus").textContent = j.status || "open";
+      $("dStatus").className = "badge " + (j.status === "applied" ? "badge-applied" : "badge-open");
+      $("dApplyLink").href = j.apply_url || "#";
+
+      const matched = safeJsonArray(j.matched_skills_json);
+      const gaps = safeJsonArray(j.skill_gaps_json);
+      $("dMatched").innerHTML = matched.map((m) => `<span class="chip chip-match">${escapeHtml(m)}</span>`).join("") || `<span class="muted">—</span>`;
+      $("dGaps").innerHTML = gaps.map((g) => `<span class="chip chip-gap">${escapeHtml(g)}</span>`).join("") || `<span class="muted">None</span>`;
+
+      // Pre-populate editor from local master resume so user can edit immediately
+      const r = state.master_resume_json || DEFAULT_RESUME;
+      $("edSummary").value = r.summary || "";
+      const allBullets = (r.experience || []).flatMap((e) => e.bullets || []);
+      $("edBullets").value = allBullets.map((b) => `- ${b}`).join("\n");
+      $("edSkills").value = (r.skills || []).join(", ");
+      $("edCover").value = "";
+    }
+
+    async function callGeminiOnce(model, prompt) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+      return fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": state.gemini_key
+        },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: {
+            responseMimeType: "application/json",
+            thinkingConfig: { thinkingLevel: "LOW" }
+          }
+        })
+      });
+    }
+
+    async function tailorWithGemini() {
+      const j = getSelectedJob();
+      if (!j) return;
+      if (!state.gemini_key) {
+        showStatus("Please add your Gemini API key in Setup & Backup first.", "err");
+        $("drawerBackdrop").classList.add("open");
+        return;
+      }
+      $("btnTailor").disabled = true;
+      showStatus(`Tailoring with ${GEMINI_PRIMARY}...`, "ok");
+      const prompt = [
+        "You are a strictly truthful career coach tailoring a resume and cover letter for a Business Analyst role.",
+        "STRICT RULES:",
+        "1. NEVER invent, assume, or claim any skill, tool, or certification absent from MASTER_RESUME (e.g., do NOT claim Power BI, Tableau, CBAP, or CRP unless explicitly present).",
+        "2. Ground every experience bullet strictly in MASTER_RESUME facts while highlighting relevance to MATCHED_SKILLS.",
+        "3. Return STRICT JSON ONLY: {\"summary\": \"...\", \"bullets\": [\"...\"], \"skills\": [\"...\"], \"cover_letter\": \"...\"}.",
+        "",
+        `JOB: ${j.title} at ${j.company_slug} (${j.location || ""})`,
+        `MATCHED_SKILLS: ${j.matched_skills_json || "[]"}`,
+        `SKILL_GAPS (do NOT claim): ${j.skill_gaps_json || "[]"}`,
+        `MASTER_RESUME: ${JSON.stringify(state.master_resume_json)}`
+      ].join("\n");
+
+      try {
+        let resp = await callGeminiOnce(GEMINI_PRIMARY, prompt);
+        if (resp.status === 503 || resp.status === 429) {
+          showStatus(`${GEMINI_PRIMARY} returned ${resp.status}; retrying after 4s...`, "ok");
+          await new Promise((r) => setTimeout(r, 4000));
+          resp = await callGeminiOnce(GEMINI_PRIMARY, prompt);
+        }
+        if (resp.status === 503 || resp.status === 429) {
+          showStatus(`Falling back to ${GEMINI_FALLBACK}...`, "ok");
+          resp = await callGeminiOnce(GEMINI_FALLBACK, prompt);
+        }
+        if (!resp.ok) throw new Error(`Gemini HTTP ${resp.status}`);
+        const data = await resp.json();
+        let text = data.candidates[0].content.parts[0].text.trim();
+        if (text.startsWith("```")) text = text.replace(/^```(?:json)?\s*|\s*```$/gi, "").trim();
+        const out = JSON.parse(text);
+        $("edSummary").value = out.summary || "";
+        $("edBullets").value = (out.bullets || []).map((b) => (b.startsWith("-") ? b : `- ${b}`)).join("\n");
+        $("edSkills").value = (out.skills || []).join(", ");
+        $("edCover").value = out.cover_letter || "";
+        showStatus("Tailoring complete. Review and edit before downloading.", "ok");
+      } catch (e) {
+        showStatus("Gemini tailoring failed: " + e.message, "err");
+      } finally {
+        $("btnTailor").disabled = false;
+      }
+    }
+
+    function safeFileSegment(s) {
+      return String(s || "Role").replace(/[^A-Za-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 40) || "Role";
+    }
+
+    function candidatePrefix() {
+      const name = (state.master_resume_json && state.master_resume_json.full_name) || "Arunodhay_PK";
+      return safeFileSegment(name);
+    }
+
+    function downloadBlob(blob, filename) {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    }
+
+    function downloadResumePdf() {
+      const j = getSelectedJob();
+      if (!j) return;
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ unit: "pt", format: "a4" });
+      const r = state.master_resume_json || DEFAULT_RESUME;
+      const margin = 44;
+      const maxW = 595 - margin * 2;
+      let y = 50;
+
+      const addLine = (txt, size = 10, bold = false, gap = 14) => {
+        if (!txt) return;
+        doc.setFont("helvetica", bold ? "bold" : "normal");
+        doc.setFontSize(size);
+        const wrapped = doc.splitTextToSize(String(txt), maxW);
+        for (const line of wrapped) {
+          if (y > 785) { doc.addPage(); y = 50; }
+          doc.text(line, margin, y);
+          y += gap;
+        }
+      };
+
+      const addHeading = (title) => {
+        y += 6;
+        addLine(title.toUpperCase(), 11, true, 14);
+        doc.setDrawColor(180);
+        doc.line(margin, y - 9, margin + maxW, y - 9);
+        y += 4;
+      };
+
+      addLine(r.full_name || "Candidate Resume", 17, true, 20);
+      const contact = [r.location, r.phone, r.email, r.linkedin].filter(Boolean).join("  |  ");
+      if (contact) addLine(contact, 9.5, false, 14);
+
+      addHeading("Professional Summary");
+      addLine($("edSummary").value.trim(), 10, false, 14);
+
+      addHeading("Core Skills");
+      addLine($("edSkills").value.trim(), 10, false, 14);
+
+      addHeading("Relevant Experience Highlights");
+      const bullets = $("edBullets").value.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      for (const b of bullets) addLine(b.startsWith("-") ? "• " + b.slice(1).trim() : "• " + b, 10, false, 14);
+
+      if ((r.education || []).length) {
+        addHeading("Education");
+        for (const ed of r.education) addLine(typeof ed === "string" ? ed : Object.values(ed).filter(Boolean).join(" — "), 10, false, 14);
+      }
+      if ((r.certifications || []).length) {
+        addHeading("Certifications");
+        for (const c of r.certifications) addLine(typeof c === "string" ? c : Object.values(c).filter(Boolean).join(" — "), 10, false, 14);
+      }
+
+      const filename = `${candidatePrefix()}_${safeFileSegment(j.company_slug)}_Resume.pdf`;
+      doc.save(filename);
+      showStatus(`Downloaded selectable-text PDF: ${filename}`, "ok");
+    }
+
+    async function downloadCoverDocx() {
+      const j = getSelectedJob();
+      if (!j) return;
+      const { Document, Packer, Paragraph, TextRun } = window.docx;
+      const r = state.master_resume_json || DEFAULT_RESUME;
+      const paras = [];
+      if (r.full_name) paras.push(new Paragraph({ children: [new TextRun({ text: r.full_name, bold: true, size: 28 })] }));
+      const contact = [r.location, r.phone, r.email].filter(Boolean).join(" | ");
+      if (contact) paras.push(new Paragraph({ children: [new TextRun({ text: contact, size: 20, color: "555555" })], spacing: { after: 240 } }));
+      paras.push(new Paragraph({ children: [new TextRun({ text: `Re: ${j.title || j.canonical_key} (${j.company_slug})`, bold: true, size: 22 })], spacing: { after: 200 } }));
+
+      const body = $("edCover").value.trim() || `Application for ${j.title || j.canonical_key} at ${j.company_slug}.`;
+      for (const block of body.split(/\n\s*\n/)) {
+        paras.push(new Paragraph({ children: [new TextRun({ text: block.trim(), size: 22 })], spacing: { after: 180 } }));
+      }
+      const doc = new Document({ sections: [{ properties: {}, children: paras }] });
+      const blob = await Packer.toBlob(doc);
+      const filename = `${candidatePrefix()}_${safeFileSegment(j.company_slug)}_Cover_Letter.docx`;
+      downloadBlob(blob, filename);
+      showStatus(`Downloaded Word document: ${filename}`, "ok");
+    }
+
+    function downloadAutofillPacket() {
+      const j = getSelectedJob();
+      if (!j) return;
+      const emp = state.employers[j.company_slug] || {};
+      const co = safeFileSegment(j.company_slug);
+      const req = safeFileSegment(j.requisition_id || j.event_id);
+      const packet = {
+        schema_version: "1.0",
+        generated_at: new Date().toISOString(),
+        canonical_key: j.canonical_key,
+        company_slug: j.company_slug,
+        requisition_id: j.requisition_id,
+        title: j.title,
+        apply_url: j.apply_url,
+        ats_platform: emp.ats_platform || "unknown",
+        ai_score: j.ai_score,
+        filenames: {
+          resume_pdf: `${candidatePrefix()}_${co}_Resume.pdf`,
+          cover_letter_docx: `${candidatePrefix()}_${co}_Cover_Letter.docx`
+        },
+        tailored_summary: $("edSummary").value.trim(),
+        tailored_bullets: $("edBullets").value.split(/\r?\n/).map((l) => l.replace(/^[-•]\s*/, "").trim()).filter(Boolean),
+        skills: $("edSkills").value.split(",").map((s) => s.trim()).filter(Boolean),
+        cover_letter: $("edCover").value.trim(),
+        standard_answers: state.standard_answers_json
+      };
+      const filename = `${j.company_slug}_${req}_packet.json`;
+      downloadBlob(new Blob([JSON.stringify(packet, null, 2)], { type: "application/json" }), filename);
+      showStatus(`Downloaded autofill packet: ${filename}`, "ok");
+    }
+
+    function sqlLit(val) {
+      if (val === null || val === undefined) return "NULL";
+      if (typeof val === "number") return String(val);
+      return "'" + String(val).replace(/'/g, "''") + "'";
+    }
+
+    async function markAsApplied() {
+      const j = getSelectedJob();
+      if (!j || !state.gh_token) return;
+      $("btnMarkApplied").disabled = true;
+      showStatus(`Marking ${j.canonical_key} as applied on origin/state...`, "ok");
+      try {
+        const nowIso = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
+        // Re-fetch latest project74.sql to avoid stale SHA conflicts
+        const sqlUrl = `https://api.github.com/repos/${state.repo}/contents/project74.sql?ref=state`;
+        const r1 = await fetch(sqlUrl, {
+          headers: { "Authorization": `Bearer ${state.gh_token}`, "Accept": "application/vnd.github+json" }
+        });
+        if (!r1.ok) throw new Error(`GitHub fetch HTTP ${r1.status}`);
+        const f1 = await r1.json();
+        const sqlText = b64ToUtf8(f1.content);
+
+        // Update matching INSERT INTO jobs line
+        const lines = sqlText.split(/\r?\n/);
+        const re = /^INSERT INTO jobs \(([^)]+)\) VALUES \((.*)\);$/;
+        let updated = false;
+        const newLines = lines.map((line) => {
+          const m = line.match(re);
+          if (!m) return line;
+          const cols = m[1].split(",").map((c) => c.trim());
+          const vals = parseSqlValues(m[2]);
+          const keyIdx = cols.indexOf("canonical_key");
+          if (keyIdx < 0 || vals[keyIdx] !== j.canonical_key) return line;
+          const statusIdx = cols.indexOf("status");
+          const appliedIdx = cols.indexOf("applied_at");
+          if (statusIdx >= 0) vals[statusIdx] = "applied";
+          if (appliedIdx >= 0) vals[appliedIdx] = nowIso;
+          updated = true;
+          return `INSERT INTO jobs (${cols.join(", ")}) VALUES (${vals.map(sqlLit).join(", ")});`;
+        });
+        if (!updated) throw new Error("Job row not found in project74.sql");
+
+        const putSql = await fetch(`https://api.github.com/repos/${state.repo}/contents/project74.sql`, {
+          method: "PUT",
+          headers: {
+            "Authorization": `Bearer ${state.gh_token}`,
+            "Accept": "application/vnd.github+json",
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            message: `Mark ${j.canonical_key} as applied via Prep Studio`,
+            content: utf8ToB64(newLines.join("\n")),
+            sha: f1.sha,
+            branch: "state"
+          })
+        });
+        if (!putSql.ok) throw new Error(`GitHub update project74.sql HTTP ${putSql.status}`);
+
+        // Also update SHORTLIST_75_PLUS.md with applied tag if present
+        try {
+          const mdUrl = `https://api.github.com/repos/${state.repo}/contents/SHORTLIST_75_PLUS.md?ref=state`;
+          const r2 = await fetch(mdUrl, {
+            headers: { "Authorization": `Bearer ${state.gh_token}`, "Accept": "application/vnd.github+json" }
+          });
+          if (r2.ok) {
+            const f2 = await r2.json();
+            const mdText = b64ToUtf8(f2.content);
+            const updatedMd = mdText.split(/\r?\n/).map((ln) => {
+              if (j.event_id && ln.includes(j.event_id) && !ln.includes("(applied)")) {
+                return ln.replace(`\`${j.event_id}\``, `\`${j.event_id}\` (applied)`);
+              }
+              return ln;
+            }).join("\n");
+            if (updatedMd !== mdText) {
+              await fetch(`https://api.github.com/repos/${state.repo}/contents/SHORTLIST_75_PLUS.md`, {
+                method: "PUT",
+                headers: {
+                  "Authorization": `Bearer ${state.gh_token}`,
+                  "Accept": "application/vnd.github+json",
+                  "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                  message: `Update SHORTLIST_75_PLUS.md: ${j.canonical_key} applied`,
+                  content: utf8ToB64(updatedMd),
+                  sha: f2.sha,
+                  branch: "state"
+                })
+              });
+            }
+          }
+        } catch (mdErr) {
+          console.warn("SHORTLIST_75_PLUS.md update skipped", mdErr);
+        }
+
+        j.status = "applied";
+        j.applied_at = nowIso;
+        selectJob(j.canonical_key);
+        showStatus(`Marked ${j.canonical_key} as applied on origin/state.`, "ok");
+      } catch (e) {
+        showStatus("Failed to mark applied: " + e.message, "err");
+      } finally {
+        $("btnMarkApplied").disabled = false;
+      }
+    }
+
+    // Wire events
+    $("btnOpenSetup").onclick = () => $("drawerBackdrop").classList.add("open");
+    $("btnCloseSetup").onclick = () => $("drawerBackdrop").classList.remove("open");
+    $("drawerBackdrop").onclick = (e) => { if (e.target === $("drawerBackdrop")) $("drawerBackdrop").classList.remove("open"); };
+    $("btnSaveSetup").onclick = () => { if (saveLocalConfig()) $("drawerBackdrop").classList.remove("open"); };
+    $("btnSync").onclick = syncShortlist;
+    $("chkShowApplied").onchange = renderJobList;
+    $("btnTailor").onclick = tailorWithGemini;
+    $("btnPdf").onclick = downloadResumePdf;
+    $("btnDocx").onclick = downloadCoverDocx;
+    $("btnPacket").onclick = downloadAutofillPacket;
+    $("btnMarkApplied").onclick = markAsApplied;
+
+    $("btnExportSetup").onclick = () => {
+      if (!saveLocalConfig()) return;
+      const backup = localStorage.getItem(LS_KEY) || "{}";
+      downloadBlob(new Blob([backup], { type: "application/json" }), "project74_studio_backup.json");
+      showStatus("Exported local setup backup JSON.", "ok");
+    };
+    $("btnImportSetup").onclick = () => $("fileImport").click();
+    $("fileImport").onchange = async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const obj = JSON.parse(await file.text());
+        localStorage.setItem(LS_KEY, JSON.stringify(obj));
+        loadLocalConfig();
+        showStatus("Imported setup JSON into localStorage.", "ok");
+      } catch (err) {
+        showStatus("Import failed: " + err.message, "err");
+      }
+      e.target.value = "";
+    };
+
+    loadLocalConfig();
+    if (state.gh_token) syncShortlist();
+  </script>
+</body>
+</html>
