@@ -437,10 +437,9 @@
     const GEMINI_CASCADE = [
       "gemini-3.5-flash-lite",
       "gemini-4-hydrogen",
-      "gemini-3.1-flash-lite",
       "gemini-3.8-flash"
     ];
-    const GEMINI_TIMEOUT_MS = 15000;
+    const GEMINI_TIMEOUT_MS = 45000;
     const OPENAI_MODEL = "gpt-4o-mini";
     const ANTHROPIC_MODEL = "claude-sonnet-4-5";
 
@@ -954,6 +953,7 @@
     // Exact 5-Step Resume Coach & ATS Rules (used in BOTH Direct API & $0 Copy-Prompt modes)
     function buildTailorPrompt(j) {
       const jdText = $("inJobDescription").value.trim();
+      const { phone, email, linkedin, portfolio, ...resumeForAi } = state.master_resume_json || DEFAULT_RESUME;
       return [
         "You are an ATS Resume Coach. Follow EVERY rule below strictly without exception:",
         "",
@@ -963,14 +963,15 @@
         "- Add a JD keyword ONLY when documented work genuinely backs it up (e.g., 'process flow' and 'SDLC' qualify; 'use case' and 'impact analysis' do NOT unless explicitly present in MASTER_RESUME_JSON).",
         "- If unsure whether a skill is backed by MASTER_RESUME_JSON, do NOT claim it — add it to `questions_to_confirm` instead.",
         "",
-        "RULE 2 — NOTHING LOST (STRICT REORDER ONLY — NEVER REWRITE OR DROP ANY BULLET):",
-        "- Keep EVERY item in `key_achievements`, `experience[].bullets`, and `experience[].selected_improvements` VERBATIM with all exact metrics and digits.",
-        "- NEVER rewrite, shorten, merge, or drop any bullet or improvement item — ONLY reorder them so the most relevant items for this JD appear first.",
-        "- Change ONLY: (a) `headline_tags` (3-item focus line), (b) `summary`, (c) `core_skills` ordering within the 6 categories (without adding unheld tools), and (d) bullet ordering.",
+        "RULE 2 — NOTHING LOST (REORDER + LIGHT JD KEYWORD ALIGNMENT ONLY):",
+        "- Return ALL `key_achievements`, `experience[].bullets`, and `experience[].selected_improvements` (never drop any achievement, bullet, or improvement item).",
+        "- You MAY reorder bullets under each role (most JD-relevant first) and lightly adjust phrasing to match the JD's exact terminology ONLY when supported by documented work.",
+        "- Keep EVERY achievement, metric, and number exact and written as digits (4, 3, 101, 77, 24, 99%, 3.6, 6, 105, 2, 300+).",
+        "- Do NOT regenerate contact details, certifications, education, or languages in your JSON output (the app copies those directly from MASTER_RESUME_JSON to save tokens).",
         "",
         "RULE 3 — DOMAIN SEPARATION & CORRECTED FACTS:",
         "- Keep designation strictly 'Business Analyst'.",
-        "- Write ALL numbers as digits (4, 3, 101, 77, 24, 99%, 3.6, 6, 105, 2, 300+).",
+        "- Write ALL numbers as digits (4, 3, 101, 77, 24, 99%, 3.6, 6).",
         "- CRM experience is ONLY the WyzMindz work (a CRM product for automotive dealers covering 3 CRM modules: service, insurance, and pre-sales; monthly release testing with defects raised as tickets; NO team-size claim).",
         "- Oracle work at Trigent (Oracle Fusion, Oracle Service Cloud, CPQ, FOM, OSM, AR) is separate enterprise application experience — do NOT merge it with WyzMindz or label Oracle work as CRM.",
         "",
@@ -988,7 +989,7 @@
         JSON.stringify({
           headline_tags: "3-item focus line shown after Business Analyst |",
           summary: "tailored summary using digits and true facts only",
-          key_achievements: [{ label: "exact label", text: "exact verbatim text (reordered only)" }],
+          key_achievements: [{ label: "exact label", text: "tailored/reordered text preserving exact metrics" }],
           core_skills: {
             "Business Analysis": ["reordered supported skills..."],
             "Testing & Quality": ["..."],
@@ -1003,8 +1004,8 @@
               period: "...",
               company: "...",
               location: "...",
-              bullets: ["verbatim reordered bullets only..."],
-              selected_improvements: [{ label: "exact label", text: "exact verbatim text (reordered only)" }]
+              bullets: ["reordered and lightly JD-aligned bullets preserving all exact metrics..."],
+              selected_improvements: [{ label: "exact label", text: "reordered/lightly aligned text preserving exact metrics" }]
             }
           ],
           cover_letter: "Paragraph 1...\n\nParagraph 2...\n\nParagraph 3...",
@@ -1033,7 +1034,7 @@
         `MATCHED_SKILLS: ${j.matched_skills_json || "[]"}`,
         `SKILL_GAPS (DO NOT CLAIM): ${j.skill_gaps_json || "[]"}`,
         `FULL_JOB_DESCRIPTION: ${jdText || "(NOT PROVIDED — set low_confidence: true in match_breakdown)"}`,
-        `MASTER_RESUME_JSON: ${JSON.stringify(state.master_resume_json)}`
+        `MASTER_RESUME_JSON: ${JSON.stringify(resumeForAi)}`
       ].join("\n");
     }
 
@@ -1135,7 +1136,7 @@
           return { text: data.candidates[0].content.parts[0].text, model };
         } catch (err) {
           clearTimeout(timer);
-          if (err && err.name === "AbortError") { lastErr = `${model} timed out (>15s)`; continue; }
+          if (err && err.name === "AbortError") { lastErr = `${model} timed out (>45s)`; continue; }
           throw err;
         }
       }
