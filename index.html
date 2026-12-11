@@ -238,7 +238,7 @@
         <div class="actions-row">
           <a id="dApplyLink" class="btn" href="#" target="_blank" rel="noopener noreferrer">Open Job Posting</a>
           <select id="selProvider" title="Preferred AI Provider">
-            <option value="gemini">Gemini (gemini-3.8-flash)</option>
+            <option value="gemini">Gemini (Fast Free Cascade)</option>
             <option value="openai">ChatGPT (OpenAI gpt-4o-mini)</option>
             <option value="anthropic">Claude (Anthropic Sonnet 4.5)</option>
           </select>
@@ -318,6 +318,7 @@
         <h2 style="margin:0;">Paste ChatGPT / Claude JSON Reply ($0 Mode)</h2>
         <button id="btnClosePaste">Close</button>
       </div>
+      <div id="pasteBanner" class="status-bar ok" style="margin:0;"></div>
       <p class="muted" style="margin:0;">Paste the JSON response returned by ChatGPT or Claude (markdown <code>```json</code> code fences are stripped automatically).</p>
       <textarea id="inPasteJson" class="mono" style="min-height:240px;" placeholder='{"summary": "...", "experience": [...], "skills": [...], "cover_letter": "..."}'></textarea>
       <div class="actions-row">
@@ -342,8 +343,13 @@
 
   <script>
     const LS_KEY = "project74_mobile_studio_v1";
-    const GEMINI_PRIMARY = "gemini-3.8-flash";
-    const GEMINI_FALLBACK = "gemini-3.5-flash-lite";
+    const GEMINI_CASCADE = [
+      "gemini-3.5-flash-lite",
+      "gemini-4-hydrogen",
+      "gemini-3.1-flash-lite",
+      "gemini-3.8-flash"
+    ];
+    const GEMINI_TIMEOUT_MS = 15000;
     const OPENAI_MODEL = "gpt-4o-mini";
     const ANTHROPIC_MODEL = "claude-sonnet-4-5";
 
@@ -770,27 +776,54 @@
     }
 
     async function callGemini(prompt) {
-      const callOne = (model) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": state.gemini_key },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { responseMimeType: "application/json", thinkingConfig: { thinkingLevel: "LOW" } }
-        })
-      });
-      let resp = await callOne(GEMINI_PRIMARY);
-      if (resp.status === 503 || resp.status === 429) {
-        showStatus(`${GEMINI_PRIMARY} HTTP ${resp.status}; retrying after 4s...`, "ok");
-        await new Promise((r) => setTimeout(r, 4000));
-        resp = await callOne(GEMINI_PRIMARY);
+      let lastErr = "unavailable";
+      for (const model of GEMINI_CASCADE) {
+        showStatus(`Trying ${model}...`, "ok");
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), GEMINI_TIMEOUT_MS);
+        try {
+          const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+            method: "POST",
+            signal: controller.signal,
+            headers: { "Content-Type": "application/json", "x-goog-api-key": state.gemini_key },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              generationConfig: { responseMimeType: "application/json", thinkingConfig: { thinkingLevel: "LOW" } }
+            })
+          });
+          clearTimeout(timer);
+          if (resp.status === 503 || resp.status === 429 || resp.status === 404) {
+            lastErr = `${model} HTTP ${resp.status}`;
+            continue; // instant failover, no browser pause
+          }
+          if (!resp.ok) throw new Error(`${model} HTTP ${resp.status}`);
+          const data = await resp.json();
+          return { text: data.candidates[0].content.parts[0].text, model };
+        } catch (err) {
+          clearTimeout(timer);
+          if (err && err.name === "AbortError") {
+            lastErr = `${model} timed out (>15s)`;
+            continue;
+          }
+          throw err;
+        }
       }
-      if (resp.status === 503 || resp.status === 429) {
-        showStatus(`Falling back to ${GEMINI_FALLBACK}...`, "ok");
-        resp = await callOne(GEMINI_FALLBACK);
-      }
-      if (!resp.ok) throw new Error(`Gemini HTTP ${resp.status}`);
-      const data = await resp.json();
-      return data.candidates[0].content.parts[0].text;
+      const err = new Error(`All Gemini models failed (${lastErr})`);
+      err.allGeminiFailed = true;
+      throw err;
+    }
+
+    async function openPasteFallback(prompt, bannerText) {
+      let copied = false;
+      try {
+        await navigator.clipboard.writeText(prompt);
+        copied = true;
+      } catch {}
+      const banner = $("pasteBanner");
+      banner.textContent = bannerText + (copied ? " Prompt copied to clipboard — paste it into ChatGPT or Claude, then paste the JSON reply below." : " Click 'Copy Prompt for ChatGPT / Claude' if clipboard access was blocked.");
+      banner.className = "status-bar show ok";
+      $("inPasteJson").value = "";
+      $("pasteModal").classList.add("open");
     }
 
     async function callOpenAi(prompt) {
@@ -835,8 +868,14 @@
       const j = getSelectedJob();
       if (!j) return;
       const provider = $("selProvider").value;
+      const prompt = buildTailorPrompt(j);
       const keyMap = { gemini: state.gemini_key, openai: state.openai_key, anthropic: state.anthropic_key };
       if (!keyMap[provider]) {
+        if (provider === "gemini") {
+          showStatus("No Gemini API key set — switched to $0 ChatGPT / Claude copy-paste mode.", "ok");
+          await openPasteFallback(prompt, "No Gemini API key configured.");
+          return;
+        }
         showStatus(`Please add your ${provider.toUpperCase()} API key in Setup & Backup, or use '$0 Copy Prompt / Paste AI JSON Reply'.`, "err");
         $("drawerBackdrop").classList.add("open");
         return;
@@ -844,15 +883,21 @@
       $("btnTailor").disabled = true;
       showStatus(`Tailoring via ${provider}...`, "ok");
       try {
-        const prompt = buildTailorPrompt(j);
-        let raw;
+        let raw, usedLabel = provider;
         if (provider === "openai") raw = await callOpenAi(prompt);
         else if (provider === "anthropic") raw = await callAnthropic(prompt);
-        else raw = await callGemini(prompt);
+        else {
+          const res = await callGemini(prompt);
+          raw = res.text;
+          usedLabel = res.model;
+        }
         applyTailoredJson(raw);
-        showStatus(`Tailoring complete (${provider}). Review, Preview PDF, or Download.`, "ok");
+        showStatus(`Tailoring complete (${usedLabel}). Review, Preview PDF, or Download.`, "ok");
       } catch (e) {
         showStatus(`AI tailoring failed (${provider}): ${e.message}`, "err");
+        if (e && e.allGeminiFailed) {
+          await openPasteFallback(prompt, `${e.message}.`);
+        }
       } finally {
         $("btnTailor").disabled = false;
       }
@@ -1172,7 +1217,11 @@
       }
     };
 
-    $("btnOpenPaste").onclick = () => { $("inPasteJson").value = ""; $("pasteModal").classList.add("open"); };
+    $("btnOpenPaste").onclick = () => {
+      $("pasteBanner").className = "status-bar";
+      $("inPasteJson").value = "";
+      $("pasteModal").classList.add("open");
+    };
     $("btnClosePaste").onclick = () => $("pasteModal").classList.remove("open");
     $("pasteModal").onclick = (e) => { if (e.target === $("pasteModal")) $("pasteModal").classList.remove("open"); };
     $("btnApplyPaste").onclick = () => {
