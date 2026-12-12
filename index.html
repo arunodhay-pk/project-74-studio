@@ -67,6 +67,27 @@
     .btn-green { background: #15803d; border-color: var(--green); color: #fff; }
     .btn-green:hover { background: #166534; }
     .btn-amber { background: #92400e; border-color: var(--amber); color: #fff; }
+    .btn-red { background: #991b1b; border-color: var(--red); color: #fff; }
+    .btn-red:hover { background: #7f1d1d; }
+    .btn-tab.active { background: var(--accent-dark); border-color: var(--accent); color: #fff; }
+    .view-tabs { display: inline-flex; gap: 6px; background: var(--surface); padding: 4px; border-radius: 10px; border: 1px solid var(--border); }
+
+    .dash-wrap { max-width: 1400px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+    @media (max-width: 880px) { .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .kpi-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; }
+    .kpi-lbl { font-size: 0.76rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
+    .kpi-val { font-size: 1.5rem; font-weight: 800; margin-top: 4px; color: var(--text); }
+    .filter-bar { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; align-items: end; }
+    @media (max-width: 900px) { .filter-bar { grid-template-columns: 1fr 1fr; } }
+    .tile-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; }
+    .tile { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+    .tile:hover { border-color: var(--accent); }
+    .tile-meta { font-size: 0.82rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .badge-discarded { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); }
+    .badge-age { background: rgba(148, 163, 184, 0.15); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.3); }
+    .gap-pill { cursor: pointer; border: 1px solid rgba(239, 68, 68, 0.35); background: rgba(239, 68, 68, 0.14); color: #fca5a5; padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+    .gap-pill:hover, .gap-pill.active { background: #991b1b; color: #fff; border-color: var(--red); }
 
     .layout {
       display: grid;
@@ -219,7 +240,13 @@
 </head>
 <body>
   <header>
-    <h1>Project 74 — Prep Studio</h1>
+    <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+      <h1>Project 74 — Prep Studio</h1>
+      <div class="view-tabs">
+        <button id="tabDashboard" class="btn-tab active">Dashboard Overview</button>
+        <button id="tabWorkspace" class="btn-tab">Prep Workspace</button>
+      </div>
+    </div>
     <div class="hdr-actions">
       <button id="btnSync" class="btn-primary">Sync Shortlist</button>
       <button id="btnOpenSetup">Setup &amp; Backup</button>
@@ -228,7 +255,84 @@
 
   <div id="statusBar" class="status-bar"></div>
 
-  <main class="layout">
+  <!-- VIEW 1: DASHBOARD OVERVIEW -->
+  <section id="viewDashboard" class="dash-wrap">
+    <!-- 5 KPI Summary Cards -->
+    <div class="kpi-grid">
+      <div class="kpi-card"><div class="kpi-lbl">Total Shortlisted (75+)</div><div id="kpiTotal" class="kpi-val">0</div></div>
+      <div class="kpi-card"><div class="kpi-lbl">Not Applied (Open)</div><div id="kpiOpen" class="kpi-val" style="color:var(--amber);">0</div></div>
+      <div class="kpi-card"><div class="kpi-lbl">Applied</div><div id="kpiApplied" class="kpi-val" style="color:var(--green);">0</div></div>
+      <div class="kpi-card"><div class="kpi-lbl">Discarded</div><div id="kpiDiscarded" class="kpi-val" style="color:var(--muted);">0</div></div>
+      <div class="kpi-card"><div class="kpi-lbl">Average Match Score</div><div id="kpiAvg" class="kpi-val" style="color:var(--accent);">—</div></div>
+    </div>
+
+    <!-- Filter & Sort Bar -->
+    <div class="card">
+      <div class="filter-bar">
+        <div>
+          <label for="fStatus" style="margin-top:0;">Status</label>
+          <select id="fStatus" style="width:100%;">
+            <option value="open" selected>Not Applied</option>
+            <option value="all">All</option>
+            <option value="applied">Applied</option>
+            <option value="discarded">Discarded</option>
+          </select>
+        </div>
+        <div>
+          <label for="fWindow" style="margin-top:0;">Posted / Shortlisted</label>
+          <select id="fWindow" style="width:100%;">
+            <option value="all" selected>All Time</option>
+            <option value="1">Today</option>
+            <option value="3">Last 3 Days</option>
+            <option value="7">Last 7 Days</option>
+          </select>
+        </div>
+        <div>
+          <label for="fCompany" style="margin-top:0;">Company</label>
+          <select id="fCompany" style="width:100%;">
+            <option value="all" selected>All Companies</option>
+          </select>
+        </div>
+        <div>
+          <label for="fSort" style="margin-top:0;">Sort By</label>
+          <select id="fSort" style="width:100%;">
+            <option value="score_desc" selected>Highest Score</option>
+            <option value="shortlisted_desc">Newest Shortlisted</option>
+            <option value="posted_desc">Newest Posted</option>
+            <option value="company_asc">Company A–Z</option>
+          </select>
+        </div>
+        <div>
+          <label for="fSearch" style="margin-top:0;">Keyword Search</label>
+          <input id="fSearch" type="text" placeholder="Title, city, skill..." />
+        </div>
+      </div>
+      <div id="activeGapBar" style="margin-top:8px; display:none; align-items:center; gap:8px;">
+        <span class="muted">Filtered by skill gap:</span>
+        <span id="activeGapLabel" class="badge badge-discarded"></span>
+        <button id="btnClearGap" style="padding:3px 8px; font-size:0.75rem;">Clear</button>
+      </div>
+    </div>
+
+    <!-- Cumulative Skill Gaps Panel -->
+    <div class="card">
+      <div class="filter-row" style="margin-bottom:4px;">
+        <h2 style="margin:0;">Cumulative Skill Gaps (Click to Filter)</h2>
+        <span class="muted">Aggregated across all 75+ shortlisted roles</span>
+      </div>
+      <div id="cumGapsWrap" class="chips">
+        <span class="muted">Sync shortlist to see cumulative skill gaps.</span>
+      </div>
+    </div>
+
+    <!-- Shortlist Tiles -->
+    <div id="dashTiles" class="tile-grid">
+      <div class="card"><p class="muted" style="margin:0;">Click <strong>Setup &amp; Backup</strong> to configure your local GitHub PAT, then click <strong>Sync Shortlist</strong>.</p></div>
+    </div>
+  </section>
+
+  <!-- VIEW 2: PREP WORKSPACE -->
+  <main id="viewWorkspace" class="layout" style="display:none;">
     <!-- Left: Shortlist -->
     <section class="card">
       <div class="filter-row">
@@ -283,6 +387,7 @@
           <button id="btnCopyPrompt">Copy Prompt for ChatGPT / Claude</button>
           <button id="btnOpenPaste">Paste AI JSON Reply</button>
           <button id="btnMarkApplied" class="btn-green">Mark as Applied</button>
+          <button id="btnDiscardJob" class="btn-red">Discard</button>
         </div>
 
         <!-- Coach Match Breakdown (50/30/10/10) + Flags -->
@@ -492,6 +597,8 @@
       jobs: [],
       employers: {},
       selectedKey: null,
+      activeView: "dashboard",
+      activeGapFilter: "",
       coachOutput: null,
       rawSql: "",
       sqlSha: "",
@@ -772,6 +879,173 @@
       return String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     }
 
+    function switchView(view) {
+      state.activeView = view;
+      const isDash = view === "dashboard";
+      $("viewDashboard").style.display = isDash ? "flex" : "none";
+      $("viewWorkspace").style.display = isDash ? "none" : "grid";
+      $("tabDashboard").className = "btn-tab" + (isDash ? " active" : "");
+      $("tabWorkspace").className = "btn-tab" + (!isDash ? " active" : "");
+    }
+
+    function relativeAgeLabel(dateStr) {
+      if (!dateStr) return "Date n/a";
+      const d = new Date(dateStr.length === 10 ? dateStr + "T00:00:00Z" : dateStr);
+      if (isNaN(d.getTime())) return String(dateStr);
+      const now = new Date();
+      const diffDays = Math.floor((Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) - Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())) / 86400000);
+      if (diffDays <= 0) return `Posted ${dateStr} • Today`;
+      if (diffDays === 1) return `Posted ${dateStr} • Yesterday`;
+      return `Posted ${dateStr} • ${diffDays}d ago`;
+    }
+
+    function formatIstTimestamp(isoStr) {
+      if (!isoStr) return "—";
+      const d = new Date(isoStr);
+      if (isNaN(d.getTime())) return String(isoStr);
+      return d.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: true }) + " IST";
+    }
+
+    function daysSince(dateOrIso) {
+      if (!dateOrIso) return 9999;
+      const d = new Date(dateOrIso.length === 10 ? dateOrIso + "T00:00:00Z" : dateOrIso);
+      if (isNaN(d.getTime())) return 9999;
+      return Math.max(0, (Date.now() - d.getTime()) / 86400000);
+    }
+
+    function renderDashboard() {
+      const all = state.jobs;
+      const openJobs = all.filter((j) => (j.status || "open") === "open");
+      const appliedJobs = all.filter((j) => j.status === "applied");
+      const discardedJobs = all.filter((j) => j.status === "discarded");
+      const scores = all.map((j) => Number(j.ai_score)).filter((n) => !isNaN(n) && n > 0);
+      const avg = scores.length ? (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1) : "—";
+
+      $("kpiTotal").textContent = String(all.length);
+      $("kpiOpen").textContent = String(openJobs.length);
+      $("kpiApplied").textContent = String(appliedJobs.length);
+      $("kpiDiscarded").textContent = String(discardedJobs.length);
+      $("kpiAvg").textContent = avg === "—" ? "—" : `${avg}/100`;
+
+      // Populate company filter options
+      const compSel = $("fCompany");
+      const prevComp = compSel.value;
+      const companies = Array.from(new Set(all.map((j) => j.company_slug).filter(Boolean))).sort();
+      compSel.innerHTML = `<option value="all">All Companies</option>` + companies.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+      if (companies.includes(prevComp)) compSel.value = prevComp;
+
+      // Cumulative Skill Gaps across all 75+ roles
+      const gapCounts = {};
+      for (const j of all) {
+        for (const g of safeJsonArray(j.skill_gaps_json)) {
+          const clean = String(g).trim();
+          if (clean) gapCounts[clean] = (gapCounts[clean] || 0) + 1;
+        }
+      }
+      const sortedGaps = Object.entries(gapCounts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+      const gapsWrap = $("cumGapsWrap");
+      if (!sortedGaps.length) {
+        gapsWrap.innerHTML = `<span class="muted">No skill gaps logged yet.</span>`;
+      } else {
+        gapsWrap.innerHTML = "";
+        for (const [gap, cnt] of sortedGaps) {
+          const btn = document.createElement("button");
+          btn.className = "gap-pill" + (state.activeGapFilter === gap ? " active" : "");
+          btn.textContent = `${gap} (${cnt})`;
+          btn.onclick = () => {
+            state.activeGapFilter = state.activeGapFilter === gap ? "" : gap;
+            renderDashboard();
+          };
+          gapsWrap.appendChild(btn);
+        }
+      }
+
+      if (state.activeGapFilter) {
+        $("activeGapBar").style.display = "flex";
+        $("activeGapLabel").textContent = state.activeGapFilter;
+      } else {
+        $("activeGapBar").style.display = "none";
+      }
+
+      // Filter & Sort tiles
+      const fStatus = $("fStatus").value;
+      const fWindow = $("fWindow").value;
+      const fComp = $("fCompany").value;
+      const fSearch = ($("fSearch").value || "").trim().toLowerCase();
+      const fSort = $("fSort").value;
+
+      let filtered = all.filter((j) => {
+        const st = j.status || "open";
+        if (fStatus === "open" && st !== "open") return false;
+        if (fStatus === "applied" && st !== "applied") return false;
+        if (fStatus === "discarded" && st !== "discarded") return false;
+        if (fComp !== "all" && j.company_slug !== fComp) return false;
+        if (fWindow !== "all") {
+          const maxD = Number(fWindow);
+          const minAge = Math.min(daysSince(j.posted_date), daysSince(j.first_seen));
+          if (minAge > maxD) return false;
+        }
+        if (state.activeGapFilter) {
+          const gaps = safeJsonArray(j.skill_gaps_json);
+          if (!gaps.some((g) => String(g).trim() === state.activeGapFilter)) return false;
+        }
+        if (fSearch) {
+          const hay = `${j.title || ""} ${j.company_slug || ""} ${j.location || ""} ${j.matched_skills_json || ""} ${j.skill_gaps_json || ""}`.toLowerCase();
+          if (!hay.includes(fSearch)) return false;
+        }
+        return true;
+      });
+
+      filtered.sort((a, b) => {
+        if (fSort === "shortlisted_desc") return String(b.first_seen || "").localeCompare(String(a.first_seen || ""));
+        if (fSort === "posted_desc") return String(b.posted_date || "").localeCompare(String(a.posted_date || ""));
+        if (fSort === "company_asc") return String(a.company_slug || "").localeCompare(String(b.company_slug || "")) || (Number(b.ai_score || 0) - Number(a.ai_score || 0));
+        // Default: Highest Score (tie-broken by newest shortlisted)
+        return (Number(b.ai_score || 0) - Number(a.ai_score || 0)) || String(b.first_seen || "").localeCompare(String(a.first_seen || ""));
+      });
+
+      const container = $("dashTiles");
+      container.innerHTML = "";
+      if (!filtered.length) {
+        container.innerHTML = `<div class="card"><p class="muted" style="margin:0;">No shortlisted roles match the current filters.</p></div>`;
+        return;
+      }
+
+      for (const j of filtered) {
+        const st = j.status || "open";
+        const stClass = st === "applied" ? "badge-applied" : (st === "discarded" ? "badge-discarded" : "badge-open");
+        const matched = safeJsonArray(j.matched_skills_json).slice(0, 4);
+        const gaps = safeJsonArray(j.skill_gaps_json).slice(0, 3);
+        const tile = document.createElement("div");
+        tile.className = "tile";
+        tile.innerHTML = `
+          <div class="job-top">
+            <strong style="font-size:0.95rem;">${escapeHtml(j.title || j.requisition_id || j.canonical_key)}</strong>
+            <span class="badge badge-score">${Number(j.ai_score || 0).toFixed(0)}/100</span>
+          </div>
+          <div class="tile-meta">
+            <span><strong>${escapeHtml(j.company_slug)}</strong> · ${escapeHtml(j.location || "—")}</span>
+            <span class="badge ${stClass}">${escapeHtml(st)}</span>
+          </div>
+          <div class="tile-meta">
+            <span class="badge badge-age">${escapeHtml(relativeAgeLabel(j.posted_date))}</span>
+            <span>Shortlisted: ${escapeHtml(formatIstTimestamp(j.first_seen))}</span>
+          </div>
+          <div class="chips">${matched.map((m) => `<span class="chip chip-match">${escapeHtml(m)}</span>`).join("")}</div>
+          ${gaps.length ? `<div class="chips">${gaps.map((g) => `<span class="chip chip-gap">Gap: ${escapeHtml(g)}</span>`).join("")}</div>` : ""}
+          <div class="actions-row" style="margin-top:auto; padding-top:6px;">
+            <button class="btn-primary act-prep">Open in Prep</button>
+            <button class="btn-green act-apply" ${st === "applied" ? "disabled" : ""}>Mark Applied</button>
+            <button class="btn-red act-discard" ${st === "discarded" ? "disabled" : ""}>Discard</button>
+          </div>
+        `;
+        tile.querySelector(".act-prep").onclick = () => { selectJob(j.canonical_key); switchView("workspace"); };
+        tile.querySelector(".act-apply").onclick = () => updateStatusOnGitHub(j, "applied");
+        tile.querySelector(".act-discard").onclick = () => updateStatusOnGitHub(j, "discarded");
+        container.appendChild(tile);
+      }
+    }
+
     async function syncShortlist() {
       if (!state.gh_token) {
         showStatus("Please add your GitHub PAT in Setup & Backup first.", "err");
@@ -794,10 +1068,16 @@
           .filter((j) => (j.ai_score !== null && Number(j.ai_score) >= 75) || j.alert_status === "shortlisted")
           .sort((a, b) => (Number(b.ai_score || 0) - Number(a.ai_score || 0)) || String(b.first_seen || "").localeCompare(String(a.first_seen || "")));
         renderJobList();
+        renderDashboard();
         const urlKey = new URLSearchParams(window.location.search).get("key");
-        if (urlKey && state.jobs.some((j) => j.canonical_key === urlKey)) selectJob(urlKey);
-        else if (state.jobs.length > 0 && !state.selectedKey) selectJob(state.jobs[0].canonical_key);
-        else if (state.selectedKey) selectJob(state.selectedKey);
+        if (urlKey && state.jobs.some((j) => j.canonical_key === urlKey)) {
+          selectJob(urlKey);
+          switchView("workspace");
+        } else if (state.jobs.length > 0 && !state.selectedKey) {
+          selectJob(state.jobs[0].canonical_key);
+        } else if (state.selectedKey) {
+          selectJob(state.selectedKey);
+        }
         showStatus(`Synced ${state.jobs.length} shortlisted (75+) role(s) from origin/state.`, "ok");
       } catch (e) {
         showStatus("Sync failed: " + e.message, "err");
@@ -1674,11 +1954,11 @@
       return "'" + String(val).replace(/'/g, "''") + "'";
     }
 
-    async function markAsApplied() {
-      const j = getSelectedJob();
+    async function updateStatusOnGitHub(j, newStatus) {
       if (!j || !state.gh_token) return;
       $("btnMarkApplied").disabled = true;
-      showStatus(`Marking ${j.canonical_key} as applied on origin/state...`, "ok");
+      $("btnDiscardJob").disabled = true;
+      showStatus(`Marking ${j.canonical_key} as ${newStatus} on origin/state...`, "ok");
       try {
         const nowIso = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
         const sqlUrl = `https://api.github.com/repos/${state.repo}/contents/project74.sql?ref=state`;
@@ -1700,8 +1980,10 @@
           if (keyIdx < 0 || vals[keyIdx] !== j.canonical_key) return line;
           const statusIdx = cols.indexOf("status");
           const appliedIdx = cols.indexOf("applied_at");
-          if (statusIdx >= 0) vals[statusIdx] = "applied";
-          if (appliedIdx >= 0) vals[appliedIdx] = nowIso;
+          const termIdx = cols.indexOf("terminal_at");
+          if (statusIdx >= 0) vals[statusIdx] = newStatus;
+          if (newStatus === "applied" && appliedIdx >= 0) vals[appliedIdx] = nowIso;
+          if (newStatus === "discarded" && termIdx >= 0 && !vals[termIdx]) vals[termIdx] = nowIso;
           updated = true;
           return `INSERT INTO jobs (${cols.join(", ")}) VALUES (${vals.map(sqlLit).join(", ")});`;
         });
@@ -1710,7 +1992,7 @@
         const putSql = await fetch(`https://api.github.com/repos/${state.repo}/contents/project74.sql`, {
           method: "PUT",
           headers: { "Authorization": `Bearer ${state.gh_token}`, "Accept": "application/vnd.github+json", "Content-Type": "application/json" },
-          body: JSON.stringify({ message: `Mark ${j.canonical_key} as applied via Prep Studio`, content: utf8ToB64(newLines.join("\n")), sha: f1.sha, branch: "state" })
+          body: JSON.stringify({ message: `Mark ${j.canonical_key} as ${newStatus} via Prep Studio`, content: utf8ToB64(newLines.join("\n")), sha: f1.sha, branch: "state" })
         });
         if (!putSql.ok) throw new Error(`GitHub update project74.sql HTTP ${putSql.status}`);
 
@@ -1720,29 +2002,52 @@
           if (r2.ok) {
             const f2 = await r2.json();
             const mdText = b64ToUtf8(f2.content);
-            const updatedMd = mdText.split(/\r?\n/).map((ln) => (j.event_id && ln.includes(j.event_id) && !ln.includes("(applied)")) ? ln.replace(`\`${j.event_id}\``, `\`${j.event_id}\` (applied)`) : ln).join("\n");
+            const updatedMd = mdText.split(/\r?\n/).map((ln) => {
+              if (j.event_id && ln.includes(j.event_id)) {
+                return ln.replace(/`(?:open|applied|discarded|closed)`/, `\`${newStatus}\``);
+              }
+              return ln;
+            }).join("\n");
             if (updatedMd !== mdText) {
               await fetch(`https://api.github.com/repos/${state.repo}/contents/SHORTLIST_75_PLUS.md`, {
                 method: "PUT",
                 headers: { "Authorization": `Bearer ${state.gh_token}`, "Accept": "application/vnd.github+json", "Content-Type": "application/json" },
-                body: JSON.stringify({ message: `Update SHORTLIST_75_PLUS.md: ${j.canonical_key} applied`, content: utf8ToB64(updatedMd), sha: f2.sha, branch: "state" })
+                body: JSON.stringify({ message: `Update SHORTLIST_75_PLUS.md: ${j.canonical_key} ${newStatus}`, content: utf8ToB64(updatedMd), sha: f2.sha, branch: "state" })
               });
             }
           }
         } catch (mdErr) { console.warn("SHORTLIST_75_PLUS.md update skipped", mdErr); }
 
-        j.status = "applied";
-        j.applied_at = nowIso;
-        selectJob(j.canonical_key);
-        showStatus(`Marked ${j.canonical_key} as applied on origin/state.`, "ok");
+        j.status = newStatus;
+        if (newStatus === "applied") j.applied_at = nowIso;
+        renderJobList();
+        renderDashboard();
+        if (state.selectedKey === j.canonical_key) {
+          $("dStatus").textContent = newStatus;
+          $("dStatus").className = "badge " + (newStatus === "applied" ? "badge-applied" : (newStatus === "discarded" ? "badge-discarded" : "badge-open"));
+        }
+        showStatus(`Marked ${j.canonical_key} as ${newStatus} on origin/state.`, "ok");
       } catch (e) {
-        showStatus("Failed to mark applied: " + e.message, "err");
+        showStatus(`Failed to mark ${newStatus}: ${e.message}`, "err");
       } finally {
         $("btnMarkApplied").disabled = false;
+        $("btnDiscardJob").disabled = false;
       }
     }
 
+    async function markAsApplied() { return updateStatusOnGitHub(getSelectedJob(), "applied"); }
+    async function discardSelectedJob() { return updateStatusOnGitHub(getSelectedJob(), "discarded"); }
+
     // Wire events
+    $("tabDashboard").onclick = () => switchView("dashboard");
+    $("tabWorkspace").onclick = () => switchView("workspace");
+    $("fStatus").onchange = renderDashboard;
+    $("fWindow").onchange = renderDashboard;
+    $("fCompany").onchange = renderDashboard;
+    $("fSort").onchange = renderDashboard;
+    $("fSearch").oninput = renderDashboard;
+    $("btnClearGap").onclick = () => { state.activeGapFilter = ""; renderDashboard(); };
+    $("btnDiscardJob").onclick = discardSelectedJob;
     $("btnOpenSetup").onclick = () => $("drawerBackdrop").classList.add("open");
     $("btnCloseSetup").onclick = () => $("drawerBackdrop").classList.remove("open");
     $("drawerBackdrop").onclick = (e) => { if (e.target === $("drawerBackdrop")) $("drawerBackdrop").classList.remove("open"); };
@@ -1825,6 +2130,8 @@
     };
 
     loadLocalConfig();
+    if (new URLSearchParams(window.location.search).get("key")) switchView("workspace");
+    else switchView("dashboard");
     if (state.gh_token) syncShortlist();
   </script>
 </body>
