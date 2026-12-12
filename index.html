@@ -244,6 +244,7 @@
       <h1>Project 74 — Prep Studio</h1>
       <div class="view-tabs">
         <button id="tabDashboard" class="btn-tab active">Dashboard Overview</button>
+        <button id="tabManualReview" class="btn-tab">Manual Review (65–74) <span id="manualBadge" class="badge badge-age" style="margin-left:4px;">0</span></button>
         <button id="tabWorkspace" class="btn-tab">Prep Workspace</button>
       </div>
     </div>
@@ -264,6 +265,14 @@
       <div class="kpi-card"><div class="kpi-lbl">Applied</div><div id="kpiApplied" class="kpi-val" style="color:var(--green);">0</div></div>
       <div class="kpi-card"><div class="kpi-lbl">Discarded</div><div id="kpiDiscarded" class="kpi-val" style="color:var(--muted);">0</div></div>
       <div class="kpi-card"><div class="kpi-lbl">Average Match Score</div><div id="kpiAvg" class="kpi-val" style="color:var(--accent);">—</div></div>
+    </div>
+
+    <!-- Daily Progress & Coverage Metrics Panel -->
+    <div class="card">
+      <h2 style="margin-bottom:6px;">Daily Progress &amp; 320-Employer Coverage Metrics</h2>
+      <div id="dailyCoverageGrid" class="tile-meta" style="gap:10px;">
+        <span class="muted">Sync state to load employer coverage and daily channel metrics.</span>
+      </div>
     </div>
 
     <!-- Filter & Sort Bar -->
@@ -328,6 +337,19 @@
     <!-- Shortlist Tiles -->
     <div id="dashTiles" class="tile-grid">
       <div class="card"><p class="muted" style="margin:0;">Click <strong>Setup &amp; Backup</strong> to configure your local GitHub PAT, then click <strong>Sync Shortlist</strong>.</p></div>
+    </div>
+  </section>
+
+  <!-- VIEW 1B: MANUAL REVIEW (65-74) -->
+  <section id="viewManualReview" class="dash-wrap" style="display:none;">
+    <div class="card">
+      <div class="filter-row" style="margin-bottom:4px;">
+        <h2 style="margin:0;">Manual Review Queue (Scores 65–74)</h2>
+        <span class="muted">Stored in project74.sql without Telegram alerts — inspect or promote to Prep Workspace</span>
+      </div>
+    </div>
+    <div id="manualReviewTiles" class="tile-grid">
+      <div class="card"><p class="muted" style="margin:0;">No 65–74 manual review roles synced yet.</p></div>
     </div>
   </section>
 
@@ -477,10 +499,13 @@
       </div>
       <p class="muted">Saved strictly in browser <code>localStorage</code> on this device. Use Export/Import to sync between Android phone and Windows laptop.</p>
 
-      <label for="inRepo">GitHub Repository (owner/name)</label>
-      <input id="inRepo" type="text" placeholder="arunodhay-pk/project-74-job-agent" />
+      <label for="inRepo">State Repository (owner/name)</label>
+      <input id="inRepo" type="text" placeholder="arunodhay-pk/project-74-state" />
 
-      <label for="inGhToken">GitHub PAT (Contents: Read &amp; Write on state branch)</label>
+      <label for="inBranch">State Branch (default: main for project-74-state, state for legacy)</label>
+      <input id="inBranch" type="text" placeholder="main" />
+
+      <label for="inGhToken">GitHub PAT (Contents: Read &amp; Write on state repo only)</label>
       <input id="inGhToken" type="password" placeholder="github_pat_..." />
 
       <label for="inGeminiKey">Google AI Studio Gemini API Key</label>
@@ -586,7 +611,8 @@
     };
 
     let state = {
-      repo: "arunodhay-pk/project-74-job-agent",
+      repo: "arunodhay-pk/project-74-state",
+      branch: "main",
       gh_token: "",
       gemini_key: "",
       openai_key: "",
@@ -595,6 +621,8 @@
       master_resume_json: DEFAULT_RESUME,
       standard_answers_json: DEFAULT_ANSWERS,
       jobs: [],
+      manualReviewJobs: [],
+      allJobsRaw: [],
       employers: {},
       selectedKey: null,
       activeView: "dashboard",
@@ -752,6 +780,7 @@
         const saved = JSON.parse(localStorage.getItem(LS_KEY) || "null");
         if (saved && typeof saved === "object") {
           state.repo = saved.repo || state.repo;
+          state.branch = saved.branch || state.branch;
           state.gh_token = saved.gh_token || "";
           state.gemini_key = saved.gemini_key || "";
           state.openai_key = saved.openai_key || "";
@@ -762,6 +791,7 @@
         }
       } catch (e) { console.warn("Failed to read localStorage", e); }
       $("inRepo").value = state.repo;
+      $("inBranch").value = state.branch;
       $("inGhToken").value = state.gh_token;
       $("inGeminiKey").value = state.gemini_key;
       $("inOpenAiKey").value = state.openai_key;
@@ -774,6 +804,7 @@
     function persistLocalState() {
       localStorage.setItem(LS_KEY, JSON.stringify({
         repo: state.repo,
+        branch: state.branch,
         gh_token: state.gh_token,
         gemini_key: state.gemini_key,
         openai_key: state.openai_key,
@@ -793,7 +824,8 @@
         showStatus("Invalid JSON in Master Resume or Standard Answers: " + e.message, "err");
         return false;
       }
-      state.repo = ($("inRepo").value || "arunodhay-pk/project-74-job-agent").trim();
+      state.repo = ($("inRepo").value || "arunodhay-pk/project-74-state").trim();
+      state.branch = ($("inBranch").value || "main").trim();
       state.gh_token = $("inGhToken").value.trim();
       state.gemini_key = $("inGeminiKey").value.trim();
       state.openai_key = $("inOpenAiKey").value.trim();
@@ -882,10 +914,93 @@
     function switchView(view) {
       state.activeView = view;
       const isDash = view === "dashboard";
+      const isManual = view === "manual";
+      const isWork = view === "workspace";
       $("viewDashboard").style.display = isDash ? "flex" : "none";
-      $("viewWorkspace").style.display = isDash ? "none" : "grid";
+      $("viewManualReview").style.display = isManual ? "flex" : "none";
+      $("viewWorkspace").style.display = isWork ? "grid" : "none";
       $("tabDashboard").className = "btn-tab" + (isDash ? " active" : "");
-      $("tabWorkspace").className = "btn-tab" + (!isDash ? " active" : "");
+      $("tabManualReview").className = "btn-tab" + (isManual ? " active" : "");
+      $("tabWorkspace").className = "btn-tab" + (isWork ? " active" : "");
+    }
+
+    function renderDailyCoverage() {
+      const el = $("dailyCoverageGrid");
+      if (!el) return;
+      const emps = Object.values(state.employers || {});
+      const allJobs = state.allJobsRaw || [];
+      if (!emps.length) {
+        el.innerHTML = `<span class="muted">Sync state to load employer coverage and daily channel metrics.</span>`;
+        return;
+      }
+      const urls = emps.filter((e) => e.careers_url && String(e.careers_url).trim() !== "").length;
+      const withJobs = emps.filter((e) => e.coverage_status === "COLLECTOR_WORKING_WITH_JOBS").length;
+      const noJobs = emps.filter((e) => e.coverage_status === "COLLECTOR_WORKING_NO_JOBS").length;
+      const fb = emps.filter((e) => e.coverage_status === "FALLBACK_COVERED").length;
+      const uncovered = emps.filter((e) => !e.coverage_status || e.coverage_status === "UNCOVERED" || e.coverage_status === "MANUAL_VERIFICATION_REQUIRED").length;
+      const todayIso = new Date().toISOString().slice(0, 10);
+      const todayJobs = allJobs.filter((j) => String(j.first_seen || "").startsWith(todayIso));
+      const chA = todayJobs.filter((j) => j.source_channel === "channel_a_broad").length;
+      const chB = todayJobs.filter((j) => !j.source_channel || j.source_channel === "channel_b_direct").length;
+      const chC = todayJobs.filter((j) => j.source_channel === "channel_c_fallback").length;
+      const indiaElig = allJobs.filter((j) => j.classification === "alert" || j.classification === "review_needed").length;
+      const appliedCnt = allJobs.filter((j) => j.status === "applied").length;
+      el.innerHTML = [
+        `<span class="badge badge-age">Employers: <strong>${emps.length}</strong></span>`,
+        `<span class="badge badge-age">Verified URLs: <strong>${urls}</strong></span>`,
+        `<span class="badge badge-open">Direct Working (Jobs/0): <strong>${withJobs}/${noJobs}</strong></span>`,
+        `<span class="badge badge-age">Fallback: <strong>${fb}</strong></span>`,
+        `<span class="badge badge-discarded">Uncovered: <strong>${uncovered}</strong></span>`,
+        `<span class="badge badge-score">Today: <strong>${todayJobs.length}</strong> (A:${chA} B:${chB} C:${chC})</span>`,
+        `<span class="badge badge-age">India-Eligible: <strong>${indiaElig}</strong></span>`,
+        `<span class="badge badge-age">Manual 65–74: <strong>${state.manualReviewJobs.length}</strong></span>`,
+        `<span class="badge badge-applied">Applied: <strong>${appliedCnt}</strong></span>`,
+      ].join(" ");
+    }
+
+    function renderManualReview() {
+      const badge = $("manualBadge");
+      if (badge) badge.textContent = String(state.manualReviewJobs.length);
+      const wrap = $("manualReviewTiles");
+      if (!wrap) return;
+      wrap.innerHTML = "";
+      if (!state.manualReviewJobs.length) {
+        wrap.innerHTML = `<div class="card"><p class="muted" style="margin:0;">No 65–74 manual review roles right now.</p></div>`;
+        return;
+      }
+      for (const j of state.manualReviewJobs) {
+        const matched = safeJsonArray(j.matched_skills_json);
+        const gaps = safeJsonArray(j.skill_gaps_json);
+        const tile = document.createElement("div");
+        tile.className = "tile";
+        tile.innerHTML = `
+          <div class="job-top">
+            <div>
+              <strong>${escapeHtml(j.title || j.requisition_id || j.canonical_key)}</strong>
+              <div class="muted">${escapeHtml(j.company_slug)} · ${escapeHtml(j.location || "—")}</div>
+            </div>
+            <span class="badge badge-age">${Number(j.ai_score || 0).toFixed(0)}/100 · Manual</span>
+          </div>
+          <div class="tile-meta">
+            <span class="badge badge-age">${escapeHtml(relativeAgeLabel(j.posted_date))}</span>
+            <span class="badge badge-age">Seen: ${escapeHtml(formatIstTimestamp(j.first_seen))}</span>
+            <span class="badge badge-open">${escapeHtml(j.status || "open")}</span>
+          </div>
+          <div class="muted"><strong>Matched:</strong> ${escapeHtml(matched.slice(0, 4).join(", ") || "—")}</div>
+          <div class="muted"><strong>Gaps:</strong> ${escapeHtml(gaps.slice(0, 4).join(", ") || "None")}</div>
+          <div class="actions-row" style="margin-top:auto;">
+            <button class="btn-primary btn-m-open">Open in Prep</button>
+            <button class="btn-red btn-m-discard">Discard</button>
+          </div>
+        `;
+        tile.querySelector(".btn-m-open").onclick = () => {
+          if (!state.jobs.some((x) => x.canonical_key === j.canonical_key)) state.jobs.push(j);
+          selectJob(j.canonical_key);
+          switchView("workspace");
+        };
+        tile.querySelector(".btn-m-discard").onclick = () => updateStatusOnGitHub(j, "discarded");
+        wrap.appendChild(tile);
+      }
     }
 
     function relativeAgeLabel(dateStr) {
@@ -1052,9 +1167,9 @@
         $("drawerBackdrop").classList.add("open");
         return;
       }
-      showStatus("Fetching project74.sql from origin/state...", "ok");
+      showStatus(`Fetching project74.sql from ${state.repo}@${state.branch}...`, "ok");
       try {
-        const url = `https://api.github.com/repos/${state.repo}/contents/project74.sql?ref=state`;
+        const url = `https://api.github.com/repos/${state.repo}/contents/project74.sql?ref=${encodeURIComponent(state.branch)}`;
         const resp = await fetch(url, {
           headers: { "Authorization": `Bearer ${state.gh_token}`, "Accept": "application/vnd.github+json" }
         });
@@ -1064,11 +1179,17 @@
         state.rawSql = b64ToUtf8(data.content);
         const parsed = parseProject74Sql(state.rawSql);
         state.employers = parsed.employers;
+        state.allJobsRaw = parsed.jobs;
         state.jobs = parsed.jobs
           .filter((j) => (j.ai_score !== null && Number(j.ai_score) >= 75) || j.alert_status === "shortlisted")
           .sort((a, b) => (Number(b.ai_score || 0) - Number(a.ai_score || 0)) || String(b.first_seen || "").localeCompare(String(a.first_seen || "")));
+        state.manualReviewJobs = parsed.jobs
+          .filter((j) => (j.ai_score !== null && Number(j.ai_score) >= 65 && Number(j.ai_score) < 75) || j.alert_status === "manual_review")
+          .sort((a, b) => (Number(b.ai_score || 0) - Number(a.ai_score || 0)) || String(b.first_seen || "").localeCompare(String(a.first_seen || "")));
         renderJobList();
         renderDashboard();
+        renderDailyCoverage();
+        renderManualReview();
         const urlKey = new URLSearchParams(window.location.search).get("key");
         if (urlKey && state.jobs.some((j) => j.canonical_key === urlKey)) {
           selectJob(urlKey);
@@ -1078,7 +1199,7 @@
         } else if (state.selectedKey) {
           selectJob(state.selectedKey);
         }
-        showStatus(`Synced ${state.jobs.length} shortlisted (75+) role(s) from origin/state.`, "ok");
+        showStatus(`Synced ${state.jobs.length} shortlisted (75+) & ${state.manualReviewJobs.length} manual review (65-74) from ${state.repo}@${state.branch}.`, "ok");
       } catch (e) {
         showStatus("Sync failed: " + e.message, "err");
       }
@@ -1958,10 +2079,10 @@
       if (!j || !state.gh_token) return;
       $("btnMarkApplied").disabled = true;
       $("btnDiscardJob").disabled = true;
-      showStatus(`Marking ${j.canonical_key} as ${newStatus} on origin/state...`, "ok");
+      showStatus(`Marking ${j.canonical_key} as ${newStatus} on ${state.repo}@${state.branch}...`, "ok");
       try {
         const nowIso = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
-        const sqlUrl = `https://api.github.com/repos/${state.repo}/contents/project74.sql?ref=state`;
+        const sqlUrl = `https://api.github.com/repos/${state.repo}/contents/project74.sql?ref=${encodeURIComponent(state.branch)}`;
         const r1 = await fetch(sqlUrl, {
           headers: { "Authorization": `Bearer ${state.gh_token}`, "Accept": "application/vnd.github+json" }
         });
@@ -1992,12 +2113,12 @@
         const putSql = await fetch(`https://api.github.com/repos/${state.repo}/contents/project74.sql`, {
           method: "PUT",
           headers: { "Authorization": `Bearer ${state.gh_token}`, "Accept": "application/vnd.github+json", "Content-Type": "application/json" },
-          body: JSON.stringify({ message: `Mark ${j.canonical_key} as ${newStatus} via Prep Studio`, content: utf8ToB64(newLines.join("\n")), sha: f1.sha, branch: "state" })
+          body: JSON.stringify({ message: `Mark ${j.canonical_key} as ${newStatus} via Prep Studio`, content: utf8ToB64(newLines.join("\n")), sha: f1.sha, branch: state.branch })
         });
         if (!putSql.ok) throw new Error(`GitHub update project74.sql HTTP ${putSql.status}`);
 
         try {
-          const mdUrl = `https://api.github.com/repos/${state.repo}/contents/SHORTLIST_75_PLUS.md?ref=state`;
+          const mdUrl = `https://api.github.com/repos/${state.repo}/contents/SHORTLIST_75_PLUS.md?ref=${encodeURIComponent(state.branch)}`;
           const r2 = await fetch(mdUrl, { headers: { "Authorization": `Bearer ${state.gh_token}`, "Accept": "application/vnd.github+json" } });
           if (r2.ok) {
             const f2 = await r2.json();
@@ -2012,7 +2133,7 @@
               await fetch(`https://api.github.com/repos/${state.repo}/contents/SHORTLIST_75_PLUS.md`, {
                 method: "PUT",
                 headers: { "Authorization": `Bearer ${state.gh_token}`, "Accept": "application/vnd.github+json", "Content-Type": "application/json" },
-                body: JSON.stringify({ message: `Update SHORTLIST_75_PLUS.md: ${j.canonical_key} ${newStatus}`, content: utf8ToB64(updatedMd), sha: f2.sha, branch: "state" })
+                body: JSON.stringify({ message: `Update SHORTLIST_75_PLUS.md: ${j.canonical_key} ${newStatus}`, content: utf8ToB64(updatedMd), sha: f2.sha, branch: state.branch })
               });
             }
           }
@@ -2022,11 +2143,13 @@
         if (newStatus === "applied") j.applied_at = nowIso;
         renderJobList();
         renderDashboard();
+        renderDailyCoverage();
+        renderManualReview();
         if (state.selectedKey === j.canonical_key) {
           $("dStatus").textContent = newStatus;
           $("dStatus").className = "badge " + (newStatus === "applied" ? "badge-applied" : (newStatus === "discarded" ? "badge-discarded" : "badge-open"));
         }
-        showStatus(`Marked ${j.canonical_key} as ${newStatus} on origin/state.`, "ok");
+        showStatus(`Marked ${j.canonical_key} as ${newStatus} on ${state.repo}@${state.branch}.`, "ok");
       } catch (e) {
         showStatus(`Failed to mark ${newStatus}: ${e.message}`, "err");
       } finally {
@@ -2130,6 +2253,7 @@
     };
 
     loadLocalConfig();
+    $("tabManualReview").onclick = () => switchView("manual");
     if (new URLSearchParams(window.location.search).get("key")) switchView("workspace");
     else switchView("dashboard");
     if (state.gh_token) syncShortlist();
